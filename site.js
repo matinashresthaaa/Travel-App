@@ -61,73 +61,31 @@ const logoutButton = document.querySelector("#logout-button");
 const logoutStatus = document.querySelector("#logout-status");
 const flightBookingToggle = document.querySelector("#flight-booking-toggle");
 const flightSearchPanel = document.querySelector("#flight-search-panel");
-const flightType = document.querySelector("#flight-type");
 const flightSearchForm = document.querySelector("#flight-search-form");
 const flightOrigin = document.querySelector("#flight-origin");
 const flightDestination = document.querySelector("#flight-destination");
-const flightOriginLabel = document.querySelector("#flight-origin-label");
-const flightDestinationLabel = document.querySelector("#flight-destination-label");
+const flightOriginOptions = document.querySelector("#flight-origin-options");
+const flightDestinationOptions = document.querySelector("#flight-destination-options");
+const flightTypeButtons = Array.from(document.querySelectorAll("[data-flight-type]"));
 const flightDeparture = document.querySelector("#flight-departure");
 const flightReturn = document.querySelector("#flight-return");
 const flightPassengers = document.querySelector("#flight-passengers");
 const flightSearchStatus = document.querySelector("#flight-search-status");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-const nepalAirports = [
-  { code: "KTM", name: "Kathmandu - Tribhuvan International" },
-  { code: "PKR", name: "Pokhara - Pokhara International" },
-  { code: "BWA", name: "Bhairahawa - Gautam Buddha International" },
-  { code: "BIR", name: "Biratnagar" },
-  { code: "KEP", name: "Nepalgunj" },
-  { code: "BHR", name: "Bharatpur" },
-  { code: "JKR", name: "Janakpur" },
-  { code: "BDP", name: "Bhadrapur - Chandragadhi" },
-  { code: "DHI", name: "Dhangadhi" },
-  { code: "SIF", name: "Simara" },
-  { code: "TMI", name: "Tumlingtar" },
-  { code: "LUA", name: "Lukla - Tenzing-Hillary" },
-  { code: "JMO", name: "Jomsom" },
-  { code: "RHP", name: "Ramechhap - Manthali" },
+const airportDatasetUrls = {
+  domestic: "data/nepal-airports.json?v=2",
+  international: "data/world-airports.json",
+};
+const airportDatasetCache = new Map();
+const airportById = new Map();
+const selectedAirports = new Map();
+const flightAirportFields = [
+  { input: flightOrigin, list: flightOriginOptions, matches: [], activeIndex: -1 },
+  { input: flightDestination, list: flightDestinationOptions, matches: [], activeIndex: -1 },
 ];
-
-const internationalAirportGroups = [
-  { country: "Australia", airports: [{ code: "SYD", name: "Sydney" }, { code: "MEL", name: "Melbourne" }] },
-  { country: "Bangladesh", airports: [{ code: "DAC", name: "Dhaka" }] },
-  { country: "Bhutan", airports: [{ code: "PBH", name: "Paro" }] },
-  { country: "Cambodia", airports: [{ code: "KTI", name: "Phnom Penh" }] },
-  { country: "Canada", airports: [{ code: "YYZ", name: "Toronto" }, { code: "YVR", name: "Vancouver" }] },
-  { country: "China", airports: [{ code: "PEK", name: "Beijing" }, { code: "PVG", name: "Shanghai" }] },
-  { country: "Egypt", airports: [{ code: "CAI", name: "Cairo" }] },
-  { country: "France", airports: [{ code: "CDG", name: "Paris" }] },
-  { country: "Germany", airports: [{ code: "FRA", name: "Frankfurt" }] },
-  { country: "Greece", airports: [{ code: "ATH", name: "Athens" }] },
-  { country: "Hong Kong", airports: [{ code: "HKG", name: "Hong Kong" }] },
-  { country: "India", airports: [{ code: "DEL", name: "Delhi" }, { code: "BOM", name: "Mumbai" }, { code: "CCU", name: "Kolkata" }] },
-  { country: "Indonesia", airports: [{ code: "DPS", name: "Denpasar - Bali" }, { code: "CGK", name: "Jakarta" }] },
-  { country: "Italy", airports: [{ code: "FCO", name: "Rome" }] },
-  { country: "Japan", airports: [{ code: "HND", name: "Tokyo" }, { code: "KIX", name: "Osaka" }] },
-  { country: "Kenya", airports: [{ code: "NBO", name: "Nairobi" }] },
-  { country: "Malaysia", airports: [{ code: "KUL", name: "Kuala Lumpur" }] },
-  { country: "Maldives", airports: [{ code: "MLE", name: "Male" }] },
-  { country: "Netherlands", airports: [{ code: "AMS", name: "Amsterdam" }] },
-  { country: "New Zealand", airports: [{ code: "AKL", name: "Auckland" }] },
-  { country: "Pakistan", airports: [{ code: "KHI", name: "Karachi" }] },
-  { country: "Philippines", airports: [{ code: "MNL", name: "Manila" }] },
-  { country: "Qatar", airports: [{ code: "DOH", name: "Doha" }] },
-  { country: "Saudi Arabia", airports: [{ code: "JED", name: "Jeddah" }, { code: "RUH", name: "Riyadh" }] },
-  { country: "Singapore", airports: [{ code: "SIN", name: "Singapore" }] },
-  { country: "South Korea", airports: [{ code: "ICN", name: "Seoul" }] },
-  { country: "Spain", airports: [{ code: "MAD", name: "Madrid" }] },
-  { country: "Sri Lanka", airports: [{ code: "CMB", name: "Colombo" }] },
-  { country: "Switzerland", airports: [{ code: "ZRH", name: "Zurich" }] },
-  { country: "Taiwan", airports: [{ code: "TPE", name: "Taipei" }] },
-  { country: "Thailand", airports: [{ code: "BKK", name: "Bangkok" }, { code: "HKT", name: "Phuket" }] },
-  { country: "Turkey", airports: [{ code: "IST", name: "Istanbul" }] },
-  { country: "United Arab Emirates", airports: [{ code: "DXB", name: "Dubai" }, { code: "AUH", name: "Abu Dhabi" }] },
-  { country: "United Kingdom", airports: [{ code: "LHR", name: "London - Heathrow" }] },
-  { country: "United States", airports: [{ code: "JFK", name: "New York - JFK" }, { code: "LAX", name: "Los Angeles" }] },
-  { country: "Vietnam", airports: [{ code: "SGN", name: "Ho Chi Minh City" }] },
-];
+let currentAirports = [];
+let activeFlightType = "";
 
 let activeLayerIndex = 0;
 let currentIndex = 0;
@@ -193,62 +151,216 @@ function setupFlightSearch() {
   flightDeparture.min = todayString;
   flightReturn.min = todayString;
 
-  function populateAirports(select, groups, placeholder) {
-    const placeholderOption = new Option(placeholder, "");
-    placeholderOption.disabled = true;
-    placeholderOption.selected = true;
-    select.replaceChildren(placeholderOption);
-
-    groups.forEach(({ country, airports }) => {
-      const optionGroup = document.createElement("optgroup");
-      optionGroup.label = country;
-      airports.forEach(({ code, name }) => {
-        optionGroup.append(new Option(`${name} (${code})`, code));
-      });
-      select.append(optionGroup);
-    });
-
-    select.disabled = false;
-  }
-
   function clearSearchStatus() {
     flightSearchStatus.hidden = true;
     flightSearchStatus.textContent = "";
+  }
+
+  function loadAirports(type) {
+    if (!airportDatasetCache.has(type)) {
+      const request = fetch(airportDatasetUrls[type]).then((response) => {
+        if (!response.ok) {
+          throw new Error(`Airport data request failed with status ${response.status}.`);
+        }
+        return response.json();
+      });
+      airportDatasetCache.set(type, request);
+    }
+
+    return airportDatasetCache.get(type).catch((error) => {
+      airportDatasetCache.delete(type);
+      throw error;
+    });
+  }
+
+  function formatAirportLabel(airport) {
+    const city = airport.city && airport.city.toLowerCase() !== airport.name.toLowerCase()
+      ? `${airport.city}, `
+      : "";
+    return `${airport.name} (${airport.code}) — ${city}${airport.country}`;
+  }
+
+  function normalizeAirportSearch(value) {
+    return value
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLocaleLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  }
+
+  function closeAirportSuggestions(field) {
+    field.list.hidden = true;
+    field.input.setAttribute("aria-expanded", "false");
+    field.input.removeAttribute("aria-activedescendant");
+    field.activeIndex = -1;
+  }
+
+  function renderAirportSuggestions(field) {
+    const queryTokens = normalizeAirportSearch(field.input.value).split(/\s+/).filter(Boolean);
+    field.matches = [];
+    field.activeIndex = -1;
+    field.list.replaceChildren();
+
+    if (queryTokens.join("").length < 2) {
+      closeAirportSuggestions(field);
+      return;
+    }
+
+    field.matches = currentAirports
+      .filter((airport) => queryTokens.every((token) => airport.searchText.includes(token)))
+      .slice(0, 8);
+
+    if (field.matches.length === 0) {
+      const emptyOption = document.createElement("li");
+      emptyOption.setAttribute("role", "option");
+      emptyOption.setAttribute("aria-disabled", "true");
+      emptyOption.textContent = "No airports found. Try a city, country, or code.";
+      field.list.append(emptyOption);
+    } else {
+      field.matches.forEach((airport, index) => {
+        const option = document.createElement("li");
+        option.id = `${field.input.id}-option-${index}`;
+        option.className = "airport-suggestion";
+        option.setAttribute("role", "option");
+        option.setAttribute("aria-selected", "false");
+        option.dataset.airportId = airport.id;
+
+        const name = document.createElement("span");
+        name.className = "airport-suggestion-name";
+        name.textContent = `${airport.name} (${airport.code})`;
+        const location = document.createElement("span");
+        location.className = "airport-suggestion-location";
+        location.textContent = [airport.city, airport.country].filter(Boolean).join(", ");
+        option.append(name, location);
+        field.list.append(option);
+      });
+    }
+
+    field.list.hidden = false;
+    field.input.setAttribute("aria-expanded", "true");
+  }
+
+  function chooseAirport(field, airport) {
+    field.input.value = formatAirportLabel(airport);
+    selectedAirports.set(field.input.id, airport);
+    field.input.setCustomValidity("");
+    closeAirportSuggestions(field);
+    clearSearchStatus();
+  }
+
+  function setupAirportField(field) {
+    field.input.addEventListener("input", () => {
+      selectedAirports.delete(field.input.id);
+      field.input.setCustomValidity("");
+      if (field.input === flightOrigin) flightDestination.setCustomValidity("");
+      clearSearchStatus();
+      renderAirportSuggestions(field);
+    });
+    field.input.addEventListener("focus", () => {
+      if (field.input.value.trim().length >= 2) renderAirportSuggestions(field);
+    });
+    field.input.addEventListener("blur", () => closeAirportSuggestions(field));
+    field.input.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeAirportSuggestions(field);
+        return;
+      }
+
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        if (field.list.hidden) renderAirportSuggestions(field);
+        const options = Array.from(field.list.querySelectorAll('[role="option"]:not([aria-disabled="true"])'));
+        if (options.length === 0) return;
+
+        event.preventDefault();
+        const direction = event.key === "ArrowDown" ? 1 : -1;
+        const currentIndex = field.activeIndex < 0
+          ? (direction === 1 ? -1 : 0)
+          : field.activeIndex;
+        field.activeIndex = (currentIndex + direction + options.length) % options.length;
+        options.forEach((option, index) => {
+          option.setAttribute("aria-selected", String(index === field.activeIndex));
+        });
+        field.input.setAttribute("aria-activedescendant", options[field.activeIndex].id);
+      } else if (event.key === "Enter" && !field.list.hidden && field.matches.length > 0) {
+        event.preventDefault();
+        const airport = field.matches[Math.max(field.activeIndex, 0)];
+        chooseAirport(field, airport);
+      }
+    });
+    field.list.addEventListener("mousedown", (event) => event.preventDefault());
+    field.list.addEventListener("click", (event) => {
+      const option = event.target.closest("[data-airport-id]");
+      if (!option) return;
+      const airport = airportById.get(option.dataset.airportId);
+      if (airport) chooseAirport(field, airport);
+    });
+  }
+
+  async function chooseFlightType(type) {
+    activeFlightType = type;
+    flightTypeButtons.forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.flightType === type));
+    });
+    airportById.clear();
+    selectedAirports.clear();
+    currentAirports = [];
+    flightAirportFields.forEach((field) => {
+      field.matches = [];
+      field.input.value = "";
+      field.input.disabled = true;
+      field.input.setCustomValidity("");
+      field.input.placeholder = type === "domestic"
+        ? "Search Nepal airports"
+        : "Search airport, city, country, or code";
+      field.list.replaceChildren();
+      closeAirportSuggestions(field);
+    });
+    flightReturn.setCustomValidity("");
+    clearSearchStatus();
+
+    try {
+      const airports = await loadAirports(type);
+      if (activeFlightType !== type) return;
+
+      currentAirports = airports.map((airport) => ({
+        ...airport,
+        searchText: normalizeAirportSearch(
+          [airport.name, airport.city, airport.country, airport.code, airport.id]
+            .filter(Boolean)
+            .join(" "),
+        ),
+      }));
+      currentAirports.forEach((airport) => airportById.set(airport.id, airport));
+      flightAirportFields.forEach((field) => {
+        field.input.disabled = false;
+      });
+      flightOrigin.focus();
+    } catch (error) {
+      if (activeFlightType !== type) return;
+      console.error("Could not load airport options.", error);
+      flightSearchStatus.textContent = "Airport options could not be loaded. Please try selecting the flight type again.";
+      flightSearchStatus.hidden = false;
+    }
   }
 
   flightBookingToggle.addEventListener("click", () => {
     const isOpening = flightBookingToggle.getAttribute("aria-expanded") !== "true";
     flightBookingToggle.setAttribute("aria-expanded", String(isOpening));
     flightSearchPanel.hidden = !isOpening;
-    if (isOpening) flightType.focus();
+    if (isOpening) {
+      const activeButton = flightTypeButtons.find((button) => button.getAttribute("aria-pressed") === "true");
+      (activeButton || flightTypeButtons[0]).focus();
+    }
   });
 
-  flightType.addEventListener("change", () => {
-    const isDomestic = flightType.value === "domestic";
-    const nepalGroup = [{ country: "Nepal", airports: nepalAirports }];
-    populateAirports(flightOrigin, nepalGroup, "Choose origin airport");
-    populateAirports(
-      flightDestination,
-      isDomestic ? nepalGroup : internationalAirportGroups,
-      isDomestic ? "Choose destination airport" : "Choose destination country and airport",
-    );
-    flightOriginLabel.textContent = "From airport (Nepal)";
-    flightDestinationLabel.textContent = isDomestic ? "To airport (Nepal)" : "To international airport";
-    flightOrigin.setCustomValidity("");
-    flightDestination.setCustomValidity("");
-    flightReturn.setCustomValidity("");
-    clearSearchStatus();
+  flightTypeButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      chooseFlightType(button.dataset.flightType);
+    });
   });
 
-  flightOrigin.addEventListener("change", () => {
-    flightOrigin.setCustomValidity("");
-    flightDestination.setCustomValidity("");
-    clearSearchStatus();
-  });
-  flightDestination.addEventListener("change", () => {
-    flightDestination.setCustomValidity("");
-    clearSearchStatus();
-  });
+  flightAirportFields.forEach(setupAirportField);
   flightDeparture.addEventListener("input", () => {
     flightReturn.setCustomValidity("");
     clearSearchStatus();
@@ -262,26 +374,46 @@ function setupFlightSearch() {
   flightSearchForm.addEventListener("submit", (event) => {
     event.preventDefault();
 
-    if (flightOrigin.value === flightDestination.value) {
+    if (!activeFlightType) {
+      flightSearchStatus.textContent = "Choose Domestic or International before selecting airports.";
+      flightSearchStatus.hidden = false;
+      flightTypeButtons[0].focus();
+      return;
+    }
+
+    const origin = selectedAirports.get(flightOrigin.id);
+    if (!origin) {
+      flightOrigin.setCustomValidity("Choose an airport from the suggestions.");
+      flightOrigin.reportValidity();
+      return;
+    }
+
+    const destination = selectedAirports.get(flightDestination.id);
+    if (!destination) {
+      flightDestination.setCustomValidity("Choose an airport from the suggestions.");
+      flightDestination.reportValidity();
+      return;
+    }
+
+    if (origin.id === destination.id) {
       flightDestination.setCustomValidity("Choose a destination airport different from your starting airport.");
       flightDestination.reportValidity();
       return;
     }
 
     if (flightReturn.value && flightReturn.value < flightDeparture.value) {
-      event.preventDefault();
       flightReturn.setCustomValidity("Return date cannot be before your departure date.");
       flightReturn.reportValidity();
       return;
     }
 
-    const origin = flightOrigin.selectedOptions[0].textContent.trim();
-    const destination = flightDestination.selectedOptions[0].textContent.trim();
-    const tripType = flightType.value === "domestic" ? "Domestic" : "International";
+    const tripType = activeFlightType === "domestic" ? "Domestic" : "International";
     const passengerCount = Number(flightPassengers.value);
     const passengerLabel = passengerCount === 1 ? "passenger" : "passengers";
     const returnDetails = flightReturn.value ? ` and returning ${flightReturn.value}` : "";
-    flightSearchStatus.textContent = `${tripType} trip selected: ${origin} to ${destination}, departing ${flightDeparture.value}${returnDetails}, for ${passengerCount} ${passengerLabel}. Live flight schedules, fares, and ticket booking are not connected yet.`;
+    const originLabel = formatAirportLabel(origin);
+    const destinationLabel = formatAirportLabel(destination);
+    flightSearchStatus.textContent = `${tripType} trip selected: ${originLabel} to ${destinationLabel}, departing ${flightDeparture.value}${returnDetails}, for ${passengerCount} ${passengerLabel}. Live flight schedules, fares, and ticket booking are not connected yet.`;
     flightSearchStatus.hidden = false;
   });
 }

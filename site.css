@@ -251,6 +251,36 @@ a { color: inherit; text-decoration: none; }
 
 .flight-search-panel[hidden] { display: none; }
 
+.flight-type-toggle {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.flight-type-toggle button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid #dfe4e5;
+  border-radius: 999px;
+  color: #52616a;
+  background: #fff;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.flight-type-toggle button[aria-pressed="true"] {
+  border-color: #eabe7b;
+  color: #142b3b;
+  background: #eabe7b;
+}
+
+.flight-type-toggle button:focus-visible {
+  outline: 2px solid #9b7443;
+  outline-offset: 2px;
+}
+
 .flight-search-heading { margin-bottom: 16px; }
 
 .flight-search-heading h2 {
@@ -286,6 +316,8 @@ a { color: inherit; text-decoration: none; }
 
 .flight-field-hint { color: #79858a; font-weight: 500; }
 
+.airport-picker { position: relative; }
+
 .flight-search-field input,
 .flight-search-field select {
   width: 100%;
@@ -307,6 +339,47 @@ a { color: inherit; text-decoration: none; }
 }
 
 .flight-search-field select { cursor: pointer; }
+
+.airport-suggestions {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 220px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid #dfe4e5;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(8,24,36,.18);
+  list-style: none;
+}
+
+.airport-suggestions[hidden] { display: none; }
+
+.airport-suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.airport-suggestion:hover,
+.airport-suggestion[aria-selected="true"] { background: #f9f5ed; }
+
+.airport-suggestion-name { color: #1f3440; font-size: 11px; }
+.airport-suggestion-location { color: #68757b; font-size: 9px; font-weight: 500; }
+
+.airport-suggestions [aria-disabled="true"] {
+  padding: 8px;
+  color: #68757b;
+  font-size: 10px;
+  font-weight: 500;
+}
 
 .flight-search-form > .hero-button {
   grid-column: 1 / -1;

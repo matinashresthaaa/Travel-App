@@ -9,8 +9,8 @@
       content="Discover places worth remembering. Let Genuine Travel and Tours help plan your next adventure."
     />
     <title>Genuine Travel and Tours</title>
-    <link rel="stylesheet" href="site.css?v=7" />
-    <script src="site.js?v=2" defer></script>
+    <link rel="stylesheet" href="site.css?v=14" />
+    <script src="site.js?v=11" defer></script>
   </head>
   <body>
     <main>
@@ -61,31 +61,29 @@
           </button>
         </div>
         <section id="flight-search-panel" class="flight-search-panel" aria-labelledby="flight-search-heading" hidden>
+          <div class="flight-type-toggle" role="group" aria-label="Choose flight type">
+            <button type="button" data-flight-type="domestic" aria-pressed="false">Domestic</button>
+            <button type="button" data-flight-type="international" aria-pressed="false">International</button>
+          </div>
           <div class="flight-search-heading">
             <h2 id="flight-search-heading">Find your flight</h2>
-            <p>Choose your route and travel dates.</p>
+            <p>Search by airport, city, country, or code. Up to 8 matches appear.</p>
           </div>
           <form id="flight-search-form" class="flight-search-form">
-            <label class="flight-search-field" for="flight-type">
-              Flight type
-              <select id="flight-type" required>
-                <option value="" selected disabled>Choose type</option>
-                <option value="domestic">Domestic</option>
-                <option value="international">International</option>
-              </select>
-            </label>
-            <label class="flight-search-field" for="flight-origin">
-              <span id="flight-origin-label">From airport</span>
-              <select id="flight-origin" required disabled>
-                <option value="">Choose flight type first</option>
-              </select>
-            </label>
-            <label class="flight-search-field" for="flight-destination">
-              <span id="flight-destination-label">To airport</span>
-              <select id="flight-destination" required disabled>
-                <option value="">Choose flight type first</option>
-              </select>
-            </label>
+            <div class="flight-search-field">
+              <label for="flight-origin">From airport</label>
+              <div class="airport-picker">
+                <input id="flight-origin" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="flight-origin-options" placeholder="Choose a flight type first" autocomplete="off" required disabled />
+                <ul id="flight-origin-options" class="airport-suggestions" role="listbox" aria-label="Origin airport suggestions" hidden></ul>
+              </div>
+            </div>
+            <div class="flight-search-field">
+              <label for="flight-destination">To airport</label>
+              <div class="airport-picker">
+                <input id="flight-destination" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="flight-destination-options" placeholder="Choose a flight type first" autocomplete="off" required disabled />
+                <ul id="flight-destination-options" class="airport-suggestions" role="listbox" aria-label="Destination airport suggestions" hidden></ul>
+              </div>
+            </div>
             <label class="flight-search-field" for="flight-departure">
               Depart
               <input id="flight-departure" type="date" required />
@@ -101,7 +99,7 @@
             <button class="hero-button hero-button--primary" type="submit">Review Flight Details</button>
           </form>
           <p id="flight-search-status" class="flight-search-status" role="status" aria-live="polite" hidden></p>
-          <p class="flight-search-note">Your choices stay on this page. Live flight schedules, fares, and ticket booking are not connected yet.</p>
+          <p class="flight-search-note">Airport suggestions use public-domain airport data. Your choices stay on this page; live schedules, fares, and ticket booking are not connected yet.</p>
         </section>
       </section>
 
