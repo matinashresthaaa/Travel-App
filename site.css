@@ -693,6 +693,63 @@ a { color: inherit; text-decoration: none; }
 
 .destination-credit a:hover { color: #795a32; }
 
+.contact-section {
+  padding: 68px 32px;
+  color: #fff;
+  background: #1f3440;
+}
+
+.contact-container {
+  width: min(1200px, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 0 auto;
+}
+
+.contact-section .section-eyebrow { color: #f2cf99; }
+
+.contact-section h2 {
+  margin: 0;
+  color: #fff;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 500;
+}
+
+.contact-section p:not(.section-eyebrow) {
+  margin: 10px 0 0;
+  color: rgba(255, 255, 255, .76);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.contact-email {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, .72);
+  border-radius: 4px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  transition: background .18s, border-color .18s, color .18s;
+}
+
+.contact-email:hover {
+  border-color: #efc783;
+  color: #f6d69f;
+  background: rgba(255, 255, 255, .08);
+}
+
+.contact-email:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
 @media (max-width: 600px) {
   .topbar { width: calc(100% - 34px); min-height: 72px; }
   .brand { gap: 8px; font-size: 11px; }
@@ -724,6 +781,8 @@ a { color: inherit; text-decoration: none; }
   .destination-card-copy { padding: 13px 12px; }
   .destination-card h4 { font-size: 20px; }
   .destination-card-copy > p:not(.destination-country):not(.destination-credit) { min-height: 56px; font-size: 11px; }
+  .contact-section { padding: 52px 20px; }
+  .contact-container { align-items: flex-start; flex-direction: column; gap: 20px; }
   .destination-credit { font-size: 8px; }
 }
 
