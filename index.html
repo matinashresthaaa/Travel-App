@@ -9,8 +9,8 @@
       content="Discover places worth remembering. Let Genuine Travel and Tours help plan your next adventure."
     />
     <title>Genuine Travel and Tours</title>
-    <link rel="stylesheet" href="site.css?v=6" />
-    <script src="site.js?v=1" defer></script>
+    <link rel="stylesheet" href="site.css?v=7" />
+    <script src="site.js?v=2" defer></script>
   </head>
   <body>
     <main>
@@ -50,7 +50,59 @@
           <button class="hero-button hero-button--primary" type="button" disabled aria-label="Plan My Trip, coming soon">
             Plan My Trip
           </button>
+          <button
+            id="flight-booking-toggle"
+            class="hero-button hero-button--outline flight-booking-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="flight-search-panel"
+          >
+            Book Flights
+          </button>
         </div>
+        <section id="flight-search-panel" class="flight-search-panel" aria-labelledby="flight-search-heading" hidden>
+          <div class="flight-search-heading">
+            <h2 id="flight-search-heading">Find your flight</h2>
+            <p>Choose your route and travel dates.</p>
+          </div>
+          <form id="flight-search-form" class="flight-search-form">
+            <label class="flight-search-field" for="flight-type">
+              Flight type
+              <select id="flight-type" required>
+                <option value="" selected disabled>Choose type</option>
+                <option value="domestic">Domestic</option>
+                <option value="international">International</option>
+              </select>
+            </label>
+            <label class="flight-search-field" for="flight-origin">
+              <span id="flight-origin-label">From airport</span>
+              <select id="flight-origin" required disabled>
+                <option value="">Choose flight type first</option>
+              </select>
+            </label>
+            <label class="flight-search-field" for="flight-destination">
+              <span id="flight-destination-label">To airport</span>
+              <select id="flight-destination" required disabled>
+                <option value="">Choose flight type first</option>
+              </select>
+            </label>
+            <label class="flight-search-field" for="flight-departure">
+              Depart
+              <input id="flight-departure" type="date" required />
+            </label>
+            <label class="flight-search-field" for="flight-return">
+              <span>Return <span class="flight-field-hint">(optional)</span></span>
+              <input id="flight-return" type="date" />
+            </label>
+            <label class="flight-search-field" for="flight-passengers">
+              Passengers
+              <input id="flight-passengers" type="number" min="1" max="9" value="1" required />
+            </label>
+            <button class="hero-button hero-button--primary" type="submit">Review Flight Details</button>
+          </form>
+          <p id="flight-search-status" class="flight-search-status" role="status" aria-live="polite" hidden></p>
+          <p class="flight-search-note">Your choices stay on this page. Live flight schedules, fares, and ticket booking are not connected yet.</p>
+        </section>
       </section>
 
       <footer class="destination-footer">

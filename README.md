@@ -16,4 +16,4 @@ Start a local web server in this folder:
 python3 -m http.server 4173
 ```
 
-Open `http://localhost:4173/` and select Explore Destinations to browse the two destination sections. Profile opens Login for guests and saved profile details for signed-in users.
+Open `http://localhost:4173/` and select Explore Destinations to browse the destination sections. Book Flights opens an on-page form with Nepal domestic airports and popular international airport options. Live flight schedules, fares, and ticket booking are not connected yet. Profile opens Login for guests and saved profile details for signed-in users.
