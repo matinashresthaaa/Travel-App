@@ -72,7 +72,6 @@ const flightReturn = document.querySelector("#flight-return");
 const flightPassengers = document.querySelector("#flight-passengers");
 const flightSearchStatus = document.querySelector("#flight-search-status");
 const flightInquiry = document.querySelector("#flight-inquiry");
-const flightInquiryForm = document.querySelector("#flight-inquiry-form");
 const flightInquiryPassengers = document.querySelector("#flight-inquiry-passengers");
 const flightInquiryStatus = document.querySelector("#flight-inquiry-status");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -158,9 +157,6 @@ function setupFlightSearch() {
   function clearSearchStatus() {
     flightSearchStatus.hidden = true;
     flightSearchStatus.textContent = "";
-    flightInquiry.hidden = true;
-    flightInquiryForm.reset();
-    flightInquiryPassengers.replaceChildren();
     flightInquiryStatus.hidden = true;
     flightInquiryStatus.textContent = "";
   }
@@ -191,27 +187,88 @@ function setupFlightSearch() {
 
   function renderPassengerFields(count) {
     const fields = document.createDocumentFragment();
+    const previousValues = new Map(
+      Array.from(flightInquiryPassengers.querySelectorAll("input"), (input) => [input.id, input.value]),
+    );
 
     for (let passengerNumber = 1; passengerNumber <= count; passengerNumber += 1) {
-      const inputId = `flight-passenger-name-${passengerNumber}`;
-      const label = document.createElement("label");
-      label.className = "flight-search-field";
-      label.htmlFor = inputId;
-      label.textContent = passengerNumber === 1
-        ? "Passenger 1 full name (required)"
-        : `Passenger ${passengerNumber} full name (optional)`;
+      const fieldset = document.createElement("fieldset");
+      fieldset.className = "flight-passenger-card";
+      const legend = document.createElement("legend");
+      legend.textContent = `Passenger ${passengerNumber}`;
+      fieldset.append(legend);
 
-      const input = document.createElement("input");
-      input.id = inputId;
-      input.type = "text";
-      input.autocomplete = passengerNumber === 1 ? "name" : "off";
-      input.maxLength = 100;
-      input.required = passengerNumber === 1;
-      label.append(input);
-      fields.append(label);
+      const passengerFields = document.createElement("div");
+      passengerFields.className = "flight-passenger-fields";
+
+      [
+        {
+          key: "name",
+          label: "Full name (required)",
+          type: "text",
+          required: true,
+          autocomplete: passengerNumber === 1 ? "name" : "off",
+          maxLength: 100,
+        },
+        {
+          key: "phone",
+          label: passengerNumber === 1 ? "Phone number (required)" : "Phone number (optional)",
+          type: "tel",
+          required: passengerNumber === 1,
+          autocomplete: passengerNumber === 1 ? "tel" : "off",
+          maxLength: 30,
+        },
+        {
+          key: "email",
+          label: passengerNumber === 1 ? "Email (required)" : "Email (optional)",
+          type: "email",
+          required: passengerNumber === 1,
+          autocomplete: passengerNumber === 1 ? "email" : "off",
+          maxLength: 254,
+        },
+      ].forEach((field) => {
+        const inputId = `flight-passenger-${field.key}-${passengerNumber}`;
+        const label = document.createElement("label");
+        label.className = "flight-search-field";
+        label.htmlFor = inputId;
+        label.textContent = field.label;
+
+        const input = document.createElement("input");
+        input.id = inputId;
+        input.type = field.type;
+        input.autocomplete = field.autocomplete;
+        input.maxLength = field.maxLength;
+        input.required = field.required;
+        input.value = previousValues.get(inputId) || "";
+        label.append(input);
+        passengerFields.append(label);
+      });
+
+      fieldset.append(passengerFields);
+      fields.append(fieldset);
     }
 
     flightInquiryPassengers.replaceChildren(fields);
+  }
+
+  function updatePassengerFields() {
+    clearSearchStatus();
+    const count = Number(flightPassengers.value);
+    if (
+      !flightPassengers.value ||
+      !Number.isInteger(count) ||
+      count < Number(flightPassengers.min) ||
+      count > Number(flightPassengers.max)
+    ) {
+      flightInquiry.hidden = true;
+      flightInquiryPassengers.replaceChildren();
+      return;
+    }
+
+    if (flightInquiryPassengers.children.length !== count) {
+      renderPassengerFields(count);
+    }
+    flightInquiry.hidden = false;
   }
 
   function normalizeAirportSearch(value) {
@@ -403,7 +460,9 @@ function setupFlightSearch() {
     flightReturn.setCustomValidity("");
     clearSearchStatus();
   });
-  flightPassengers.addEventListener("input", clearSearchStatus);
+  ["focus", "input", "change"].forEach((eventName) => {
+    flightPassengers.addEventListener(eventName, updatePassengerFields);
+  });
 
   flightSearchForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -442,30 +501,13 @@ function setupFlightSearch() {
     }
 
     const tripType = activeFlightType === "domestic" ? "Domestic" : "International";
-    const passengerCount = Number(flightPassengers.value);
-    const passengerLabel = passengerCount === 1 ? "passenger" : "passengers";
-    const returnDetails = flightReturn.value ? ` and returning ${flightReturn.value}` : "";
-    const originLabel = formatAirportLabel(origin);
-    const destinationLabel = formatAirportLabel(destination);
-    flightSearchStatus.textContent = `${tripType} trip selected: ${originLabel} to ${destinationLabel}, departing ${flightDeparture.value}${returnDetails}, for ${passengerCount} ${passengerLabel}. Live flight schedules, fares, and ticket booking are not connected yet.`;
-    flightSearchStatus.hidden = false;
-    if (flightInquiryPassengers.querySelectorAll("input").length !== passengerCount) {
-      renderPassengerFields(passengerCount);
-    }
-    flightInquiry.hidden = false;
-    flightInquiryStatus.hidden = true;
-    flightInquiryStatus.textContent = "";
-    document.querySelector("#flight-contact-name").focus();
+    flightInquiryStatus.textContent = `${tripType} inquiry details are complete for ${formatAirportLabel(origin)} to ${formatAirportLabel(destination)}. This demo does not send or save them.`;
+    flightInquiryStatus.hidden = false;
   });
 
-  flightInquiryForm.addEventListener("input", () => {
+  flightSearchForm.addEventListener("input", () => {
     flightInquiryStatus.hidden = true;
     flightInquiryStatus.textContent = "";
-  });
-  flightInquiryForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    flightInquiryStatus.textContent = "Your inquiry details are complete. This demo does not send or save them.";
-    flightInquiryStatus.hidden = false;
   });
 }
 
