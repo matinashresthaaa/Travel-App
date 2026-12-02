@@ -9,11 +9,15 @@
       content="Genuine Travel and Tours helps you explore the world and create unforgettable memories."
     />
     <title>Genuine Travel and Tours</title>
-    <link rel="stylesheet" href="site.css?v=2" />
+    <link rel="stylesheet" href="site.css?v=3" />
+    <script src="site.js?v=1" defer></script>
   </head>
   <body>
     <main class="landing">
-      <div class="hero-image" role="img" aria-label="Mountain peaks at sunrise"></div>
+      <div class="hero-images" id="hero-images" role="img" aria-label="Historic pagoda architecture in Kathmandu, Nepal">
+        <div class="hero-image hero-image--kathmandu is-active"></div>
+        <div class="hero-image"></div>
+      </div>
       <div class="hero-shade"></div>
 
       <header class="topbar">
@@ -32,6 +36,24 @@
         <h1 id="hero-heading">Explore the world<br />with us.</h1>
         <p class="tagline">Create unforgettable memories.</p>
       </section>
+
+      <footer class="destination-footer">
+        <div class="destination-details">
+          <p class="destination-eyebrow">Discover Nepal</p>
+          <h2 id="destination-name" aria-live="polite">Kathmandu</h2>
+          <p class="photo-credit">
+            Photo by <a id="photo-author" href="https://commons.wikimedia.org/wiki/File:Historic_Pagoda_Style_Architecture_in_Kathmandu_Durbar_Square-IMG_4069.jpg" target="_blank" rel="noopener noreferrer">Bijay Chaurasia</a>
+            <span aria-hidden="true">·</span>
+            <a id="photo-license" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>
+          </p>
+        </div>
+        <div class="slide-controls" role="group" aria-label="Change featured destination">
+          <button id="previous-destination" type="button" aria-label="Previous destination">&larr;</button>
+          <span id="slide-count" aria-hidden="true">1 / 5</span>
+          <button id="next-destination" type="button" aria-label="Next destination">&rarr;</button>
+        </div>
+        <p id="slide-status" class="visually-hidden" role="status" aria-live="polite"></p>
+      </footer>
     </main>
   </body>
 </html>

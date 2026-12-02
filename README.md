@@ -4,8 +4,9 @@ A simple travel-agency landing page with the existing account registration and l
 
 ## Files
 
-- `index.html` and `site.css` create the full-screen travel hero.
+- `index.html`, `site.css`, and `site.js` create the responsive hero and rotating Nepal destination photos.
 - `auth.html`, `styles.css`, and `app.js` preserve the account screens and local demo authentication.
+- Destination photos include visible photographer and license credits.
 
 ## Run locally
 

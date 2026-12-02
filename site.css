@@ -26,29 +26,38 @@ a { color: inherit; text-decoration: none; }
   background: linear-gradient(125deg, #27475a, #10293b);
 }
 
-.hero-image,
+.hero-images,
 .hero-shade {
   position: absolute;
   z-index: -1;
   inset: 0;
 }
 
+.hero-images { overflow: hidden; }
+
 .hero-image {
-  background-image: url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2200&q=88");
+  position: absolute;
+  inset: 0;
   background-position: center 48%;
   background-size: cover;
-  animation: image-arrive .8s ease-out both;
+  opacity: 0;
+  transform: scale(1.035);
+  transition: opacity .8s ease, transform 7s ease;
+}
+
+.hero-image--kathmandu {
+  background-image: url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Historic_Pagoda_Style_Architecture_in_Kathmandu_Durbar_Square-IMG_4069.jpg/1920px-Historic_Pagoda_Style_Architecture_in_Kathmandu_Durbar_Square-IMG_4069.jpg");
+}
+
+.hero-image.is-active {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .hero-shade {
   background:
     linear-gradient(90deg, rgba(7, 23, 36, .72) 0%, rgba(10, 29, 42, .48) 48%, rgba(9, 25, 37, .1) 100%),
-    linear-gradient(0deg, rgba(7, 23, 36, .35), transparent 35%);
-}
-
-@keyframes image-arrive {
-  from { opacity: .6; transform: scale(1.025); }
-  to { opacity: 1; transform: scale(1); }
+    linear-gradient(0deg, rgba(7, 23, 36, .55), transparent 48%);
 }
 
 .topbar {
@@ -109,7 +118,7 @@ a { color: inherit; text-decoration: none; }
   align-items: flex-start;
   justify-content: center;
   margin: 0 auto;
-  padding: 60px 0 110px;
+  padding: 60px 0 150px;
 }
 
 .hello {
@@ -140,16 +149,113 @@ a { color: inherit; text-decoration: none; }
   letter-spacing: .015em;
 }
 
+.destination-footer {
+  position: absolute;
+  right: max(32px, calc((100% - 1240px) / 2));
+  bottom: 30px;
+  left: max(32px, calc((100% - 1240px) / 2));
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.destination-eyebrow {
+  margin: 0 0 5px;
+  color: #f0c98e;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+
+.destination-details h2 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(25px, 3vw, 34px);
+  font-weight: 500;
+  letter-spacing: -.03em;
+}
+
+.photo-credit {
+  margin: 8px 0 0;
+  color: rgba(255,255,255,.76);
+  font-size: 10px;
+}
+
+.photo-credit a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.photo-credit a:hover { color: #f6d69f; }
+
+.slide-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: rgba(255,255,255,.82);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.slide-controls button {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.68);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(12,31,43,.26);
+  cursor: pointer;
+  font-size: 20px;
+  transition: background .18s, color .18s, border-color .18s;
+}
+
+.slide-controls button:hover {
+  border-color: #eabe7b;
+  color: #142b3b;
+  background: #eabe7b;
+}
+
+.slide-controls button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
 @media (max-width: 600px) {
   .topbar { width: calc(100% - 34px); min-height: 72px; }
   .brand { gap: 8px; font-size: 11px; }
   .brand-mark { width: 34px; height: 34px; font-size: 18px; }
   .account-links { gap: 6px; }
   .account-links a { min-height: 34px; padding: 0 9px; font-size: 9px; }
-  .hero-copy { width: calc(100% - 40px); padding: 45px 0 85px; }
+  .hero-copy { width: calc(100% - 40px); padding: 45px 0 150px; }
   .hero-copy h1 { font-size: clamp(43px, 11vw, 64px); }
   .tagline { max-width: 290px; line-height: 1.5; }
-  .hero-shade { background: linear-gradient(90deg, rgba(7,23,36,.68), rgba(10,29,42,.35)), linear-gradient(0deg, rgba(7,23,36,.3), transparent 40%); }
+  .hero-shade { background: linear-gradient(90deg, rgba(7,23,36,.68), rgba(10,29,42,.35)), linear-gradient(0deg, rgba(7,23,36,.55), transparent 50%); }
+  .destination-footer { right: 20px; bottom: 20px; left: 20px; gap: 12px; }
+  .destination-eyebrow { font-size: 8px; }
+  .destination-details h2 { font-size: 24px; }
+  .photo-credit { max-width: 235px; font-size: 9px; line-height: 1.4; }
+  .slide-controls { gap: 7px; }
+  .slide-controls button { width: 36px; height: 36px; font-size: 17px; }
+}
+
+@media (max-width: 390px) {
+  .destination-footer { right: 15px; left: 15px; }
+  .slide-controls { gap: 5px; }
+  .slide-controls button { width: 32px; height: 32px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
