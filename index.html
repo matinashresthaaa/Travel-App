@@ -9,7 +9,7 @@
       content="Discover places worth remembering. Let Genuine Travel and Tours help plan your next adventure."
     />
     <title>Genuine Travel and Tours</title>
-    <link rel="stylesheet" href="site.css?v=4" />
+    <link rel="stylesheet" href="site.css?v=5" />
     <script src="site.js?v=1" defer></script>
   </head>
   <body>
@@ -28,7 +28,16 @@
         <nav class="account-links" aria-label="Account">
           <a href="auth.html?mode=login">Login</a>
           <a class="register-link" href="auth.html?mode=register">Register</a>
+          <a id="profile-link" class="profile-link" href="auth.html?mode=login">Profile</a>
         </nav>
+        <div id="profile-menu" class="profile-menu" role="region" aria-label="Profile details" hidden>
+          <p class="profile-eyebrow">Your profile</p>
+          <p id="profile-name" class="profile-name"></p>
+          <p id="profile-email" class="profile-email"></p>
+          <div class="profile-divider"></div>
+          <button id="logout-button" class="logout-button" type="button">Log out</button>
+          <p id="logout-status" class="logout-status" role="status" hidden></p>
+        </div>
       </header>
 
       <section class="hero-copy" aria-labelledby="hero-heading">

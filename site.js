@@ -53,6 +53,12 @@ const photoAuthor = document.querySelector("#photo-author");
 const photoLicense = document.querySelector("#photo-license");
 const slideCount = document.querySelector("#slide-count");
 const slideStatus = document.querySelector("#slide-status");
+const profileLink = document.querySelector("#profile-link");
+const profileMenu = document.querySelector("#profile-menu");
+const profileName = document.querySelector("#profile-name");
+const profileEmail = document.querySelector("#profile-email");
+const logoutButton = document.querySelector("#logout-button");
+const logoutStatus = document.querySelector("#logout-status");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 let activeLayerIndex = 0;
@@ -112,5 +118,73 @@ document.querySelector("#next-destination").addEventListener("click", () => {
   startAutoplay();
 });
 
+function setupProfile() {
+  const storedSession = localStorage.getItem("account-portal-session");
+  if (!storedSession) return;
+
+  let session;
+  try {
+    session = JSON.parse(storedSession);
+  } catch (error) {
+    console.error("Could not read the saved profile session.", error);
+    profileLink.title = "Saved profile could not be read. Log in again.";
+    return;
+  }
+
+  if (
+    !session ||
+    typeof session.name !== "string" ||
+    !session.name.trim() ||
+    typeof session.email !== "string" ||
+    !session.email.trim()
+  ) {
+    console.error("The saved profile session is missing a valid name or email.");
+    profileLink.title = "Saved profile is incomplete. Log in again.";
+    return;
+  }
+
+  profileName.textContent = session.name;
+  profileEmail.textContent = session.email;
+  profileLink.href = "#profile-menu";
+  profileLink.setAttribute("aria-haspopup", "true");
+  profileLink.setAttribute("aria-controls", "profile-menu");
+  profileLink.setAttribute("aria-expanded", "false");
+
+  logoutButton.addEventListener("click", () => {
+    try {
+      localStorage.removeItem("account-portal-session");
+    } catch (error) {
+      console.error("Could not clear the saved profile session.", error);
+      logoutStatus.textContent = "Could not log out. Please try again.";
+      logoutStatus.hidden = false;
+      return;
+    }
+
+    window.location.reload();
+  });
+
+  profileLink.addEventListener("click", (event) => {
+    event.preventDefault();
+    profileMenu.hidden = !profileMenu.hidden;
+    profileLink.setAttribute("aria-expanded", String(!profileMenu.hidden));
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!profileMenu.contains(event.target) && !profileLink.contains(event.target)) {
+      profileMenu.hidden = true;
+      profileLink.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !profileMenu.hidden) {
+      profileMenu.hidden = true;
+      profileLink.setAttribute("aria-expanded", "false");
+      profileLink.focus();
+    }
+  });
+}
+
+setupProfile();
 document.addEventListener("visibilitychange", startAutoplay);
 startAutoplay();

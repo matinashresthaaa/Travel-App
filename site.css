@@ -61,6 +61,8 @@ a { color: inherit; text-decoration: none; }
 }
 
 .topbar {
+  position: relative;
+  z-index: 2;
   width: min(1240px, calc(100% - 64px));
   min-height: 88px;
   display: flex;
@@ -109,6 +111,41 @@ a { color: inherit; text-decoration: none; }
 .account-links a:hover { border-color: #efc783; color: #f6d69f; background: rgba(255,255,255,.08); }
 .account-links .register-link { border-color: #eabe7b; color: #142b3b; background: #eabe7b; }
 .account-links .register-link:hover { border-color: #f4d49b; color: #142b3b; background: #f4d49b; }
+.profile-menu {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% - 1px);
+  right: 0;
+  width: min(280px, calc(100vw - 32px));
+  padding: 18px 20px;
+  border: 1px solid rgba(255,255,255,.82);
+  border-radius: 0 0 12px 12px;
+  color: #25233a;
+  background: rgba(255,255,255,.97);
+  box-shadow: 0 16px 38px rgba(8,24,36,.2);
+}
+
+.profile-menu[hidden] { display: none; }
+.profile-eyebrow { margin: 0 0 8px; color: #7b72dc; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.profile-name { margin: 0; color: #302d48; font-size: 15px; font-weight: 800; }
+.profile-email { margin: 5px 0 0; color: #777487; font-size: 12px; overflow-wrap: anywhere; }
+.profile-divider { height: 1px; margin: 15px 0 10px; background: #e9e7ef; }
+.logout-button {
+  width: 100%;
+  min-height: 36px;
+  border: 1px solid #e7e5ed;
+  border-radius: 8px;
+  color: #c95f77;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background .18s, border-color .18s;
+}
+.logout-button:hover { border-color: #e9a1b1; background: #fff7f9; }
+.logout-button:focus-visible { outline: 2px solid #9a92df; outline-offset: 3px; }
+.logout-status { margin: 8px 0 0; color: #c95f77; font-size: 11px; }
 
 .hero-copy {
   width: min(1240px, calc(100% - 64px));
@@ -308,6 +345,10 @@ a { color: inherit; text-decoration: none; }
 }
 
 @media (max-width: 390px) {
+  .brand { gap: 5px; font-size: 9px; }
+  .brand-mark { width: 28px; height: 28px; font-size: 16px; }
+  .account-links { gap: 3px; }
+  .account-links a { min-height: 30px; padding: 0 5px; font-size: 8px; }
   .destination-footer { right: 15px; left: 15px; }
   .slide-controls { gap: 5px; }
   .slide-controls button { width: 32px; height: 32px; }
