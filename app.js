@@ -74,6 +74,11 @@ async function hashPassword(password, salt) {
 loginLink.addEventListener("click", () => showForm("login"));
 registerLink.addEventListener("click", () => showForm("register"));
 
+const initialMode = new URLSearchParams(window.location.search).get("mode");
+if (initialMode === "login") {
+  showForm("login");
+}
+
 document.querySelectorAll(".password-toggle").forEach((button) => {
   button.addEventListener("click", () => {
     const input = document.querySelector(`#${button.dataset.target}`);
@@ -164,6 +169,9 @@ loginForm.addEventListener("submit", async (event) => {
     return;
   }
 
-  setMessage(`Welcome back, ${account.name}!`, "success");
-  loginForm.reset();
+  localStorage.setItem(
+    "account-portal-session",
+    JSON.stringify({ name: account.name, email: account.email }),
+  );
+  window.location.assign("index.html");
 });

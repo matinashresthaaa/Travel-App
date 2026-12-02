@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Genuine Travel and Tours</title>
+    <link rel="stylesheet" href="styles.css?v=20261202-5" />
+  </head>
+  <body>
+    <main class="auth-shell">
+      <div class="orb orb-one"></div>
+      <div class="orb orb-two"></div>
+      <div class="dot-grid"></div>
+
+      <section class="auth-card" aria-live="polite">
+        <div class="form-panel">
+          <div class="mobile-brand">
+            <span class="brand-mark" aria-hidden="true">G</span>
+            <span>Genuine Travel and Tours</span>
+          </div>
+
+        <form id="login-form" class="form" novalidate>
+          <h1>Login</h1>
+          <p class="subtitle">Log in to continue to your account.</p>
+
+          <label for="login-identifier">Email address or phone number</label>
+          <div class="field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7"/></svg>
+            <input
+              id="login-identifier"
+              name="identifier"
+              type="text"
+              autocomplete="username"
+              placeholder="you@example.com or phone number"
+              required
+            />
+          </div>
+
+          <label for="login-password">Password</label>
+          <div class="field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></svg>
+            <input
+              id="login-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Enter your password"
+              required
+            />
+            <button class="password-toggle" type="button" aria-label="Show password" data-target="login-password">
+              <svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-5 9.5-5 9.5 5 9.5 5-3.5 5-9.5 5-9.5-5-9.5-5Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+            </button>
+          </div>
+
+          <button class="primary-button" type="submit">
+            <span>Login</span>
+            <span class="button-arrow">→</span>
+          </button>
+          <p class="form-switch">
+            Don’t have an account?
+            <button id="register-link" class="text-button" type="button">Register</button>
+          </p>
+        </form>
+
+        <form id="register-form" class="form active" novalidate>
+          <h1>Register</h1>
+          <div class="form-divider" aria-hidden="true"></div>
+
+          <label for="register-name">Full name</label>
+          <div class="field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19c.6-3.1 2.8-4.8 6.5-4.8s5.9 1.7 6.5 4.8"/></svg>
+            <input
+              id="register-name"
+              name="name"
+              type="text"
+              autocomplete="name"
+              placeholder="Your full name"
+              required
+              minlength="2"
+            />
+          </div>
+
+          <label for="register-email">Email address</label>
+          <div class="field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.75h16v10.5H4z"/><path d="m4.5 7.25 7.5 6 7.5-6"/></svg>
+            <input
+              id="register-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              placeholder="you@example.com"
+              required
+            />
+          </div>
+
+          <label for="register-phone">Phone number</label>
+          <div class="field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.8h9.6a1.7 1.7 0 0 1 1.7 1.7v13a1.7 1.7 0 0 1-1.7 1.7H7.2a1.7 1.7 0 0 1-1.7-1.7v-13a1.7 1.7 0 0 1 1.7-1.7Z"/><path d="M10 17.5h4"/></svg>
+            <input
+              id="register-phone"
+              name="phone"
+              type="tel"
+              autocomplete="tel"
+              placeholder="+1 555 123 4567"
+              pattern="\+?[0-9\s().-]{7,20}"
+              title="Enter a valid phone number."
+              required
+            />
+          </div>
+
+          <label for="register-password">Password</label>
+          <div class="field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></svg>
+            <input
+              id="register-password"
+              name="password"
+              type="password"
+              autocomplete="new-password"
+              placeholder="At least 8 characters"
+              required
+              minlength="8"
+            />
+            <button class="password-toggle" type="button" aria-label="Show password" data-target="register-password">
+              <svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-5 9.5-5 9.5 5 9.5 5-3.5 5-9.5 5-9.5-5-9.5-5Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+            </button>
+          </div>
+          <label for="register-confirm-password">Confirm Password</label>
+          <div class="field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></svg>
+            <input
+              id="register-confirm-password"
+              name="confirmPassword"
+              type="password"
+              autocomplete="new-password"
+              placeholder="Type your password again"
+              required
+              minlength="8"
+            />
+            <button class="password-toggle" type="button" aria-label="Show password" data-target="register-confirm-password">
+              <svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-5 9.5-5 9.5 5 9.5 5-3.5 5-9.5 5-9.5-5-9.5-5Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+            </button>
+          </div>
+
+          <button class="primary-button" type="submit">
+            <span>Create Account</span>
+            <span class="button-arrow">→</span>
+          </button>
+          <p class="form-switch">
+            Already have an account?
+            <button id="login-link" class="text-button" type="button">Login</button>
+          </p>
+        </form>
+
+          <p id="message" class="message" role="status"></p>
+        </div>
+      </section>
+    </main>
+
+    <script src="app.js?v=20261202-5"></script>
+  </body>
+</html>
