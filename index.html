@@ -9,8 +9,8 @@
       content="Discover places worth remembering. Let Genuine Travel and Tours help plan your next adventure."
     />
     <title>Genuine Travel and Tours</title>
-    <link rel="stylesheet" href="site.css?v=19" />
-    <script src="site.js?v=15" defer></script>
+    <link rel="stylesheet" href="site.css?v=20" />
+    <script src="site.js?v=16" defer></script>
   </head>
   <body>
     <main>
@@ -134,6 +134,36 @@
             <h2 id="destinations-heading">Find your next favorite place</h2>
             <p>Discover memorable escapes in Nepal and around the world.</p>
           </header>
+
+          <div class="destination-tools">
+            <form id="destination-search-form" class="destination-search-form" role="search">
+              <label class="visually-hidden" for="destination-search">Search destinations</label>
+              <input id="destination-search" type="search" placeholder="Search places, countries, or experiences" autocomplete="off" />
+              <button class="destination-search-button" type="submit">Search</button>
+            </form>
+            <button
+              id="toggle-favorites"
+              class="favorite-view-button"
+              type="button"
+              aria-expanded="false"
+              aria-controls="favorite-destinations"
+            >
+              <span id="favorite-view-label">View favorite destinations</span>
+              <span id="favorite-count" class="favorite-count">0</span>
+            </button>
+          </div>
+          <p id="destination-feature-status" class="destination-feature-status" role="status" aria-live="polite"></p>
+
+          <section id="favorite-destinations" class="favorite-destinations" aria-labelledby="favorite-destinations-heading" hidden>
+            <div class="destination-group-heading">
+              <div>
+                <p class="section-eyebrow">Saved for later</p>
+                <h3 id="favorite-destinations-heading">Favorite destinations</h3>
+              </div>
+            </div>
+            <div id="favorite-destinations-grid" class="destination-grid"></div>
+            <p id="favorite-empty-state" class="favorite-empty-state">No favorites yet. Select the heart on a destination to save it here.</p>
+          </section>
 
           <section class="destination-group" aria-labelledby="domestic-heading">
             <div class="destination-group-heading">
