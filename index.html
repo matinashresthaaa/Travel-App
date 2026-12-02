@@ -9,8 +9,8 @@
       content="Discover places worth remembering. Let Genuine Travel and Tours help plan your next adventure."
     />
     <title>Genuine Travel and Tours</title>
-    <link rel="stylesheet" href="site.css?v=14" />
-    <script src="site.js?v=11" defer></script>
+    <link rel="stylesheet" href="site.css?v=15" />
+    <script src="site.js?v=12" defer></script>
   </head>
   <body>
     <main>
@@ -99,7 +99,31 @@
             <button class="hero-button hero-button--primary" type="submit">Review Flight Details</button>
           </form>
           <p id="flight-search-status" class="flight-search-status" role="status" aria-live="polite" hidden></p>
-          <p class="flight-search-note">Airport suggestions use public-domain airport data. Your choices stay on this page; live schedules, fares, and ticket booking are not connected yet.</p>
+          <section id="flight-inquiry" class="flight-inquiry" aria-labelledby="flight-inquiry-heading" hidden>
+            <h3 id="flight-inquiry-heading">Passenger inquiry</h3>
+            <p class="flight-inquiry-description">Add a contact person and the passenger names. The first passenger is required; additional names are optional.</p>
+            <form id="flight-inquiry-form" class="flight-inquiry-form">
+              <div class="flight-inquiry-contact">
+                <label class="flight-search-field" for="flight-contact-name">
+                  Contact full name
+                  <input id="flight-contact-name" type="text" autocomplete="name" maxlength="100" required />
+                </label>
+                <label class="flight-search-field" for="flight-contact-phone">
+                  Contact phone number
+                  <input id="flight-contact-phone" type="tel" autocomplete="tel" required />
+                </label>
+                <label class="flight-search-field" for="flight-contact-email">
+                  Contact email
+                  <input id="flight-contact-email" type="email" autocomplete="email" required />
+                </label>
+              </div>
+              <div id="flight-inquiry-passengers" class="flight-inquiry-passengers"></div>
+              <button class="hero-button hero-button--primary" type="submit">Complete Inquiry</button>
+            </form>
+            <p id="flight-inquiry-status" class="flight-search-status" role="status" aria-live="polite" hidden></p>
+            <p class="flight-search-note">This demo does not send or save inquiry details. Live schedules, fares, and ticket booking are not connected.</p>
+          </section>
+          <p class="flight-search-note">Airport suggestions use public-domain airport data. Your choices stay on this page.</p>
         </section>
       </section>
 
