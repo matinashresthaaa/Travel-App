@@ -7,7 +7,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <title>Genuine Travel and Tours</title>
-    <link rel="stylesheet" href="styles.css?v=20261202-3" />
+    <link rel="stylesheet" href="styles.css?v=20261202-4" />
   </head>
   <body>
     <main class="auth-shell">
@@ -137,6 +137,21 @@
             />
           </div>
 
+          <label for="register-phone">Phone number</label>
+          <div class="field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.8h9.6a1.7 1.7 0 0 1 1.7 1.7v13a1.7 1.7 0 0 1-1.7 1.7H7.2a1.7 1.7 0 0 1-1.7-1.7v-13a1.7 1.7 0 0 1 1.7-1.7Z"/><path d="M10 17.5h4"/></svg>
+            <input
+              id="register-phone"
+              name="phone"
+              type="tel"
+              autocomplete="tel"
+              placeholder="+1 555 123 4567"
+              pattern="\+?[0-9\s().-]{7,20}"
+              title="Enter a valid phone number."
+              required
+            />
+          </div>
+
           <label for="register-password">Password</label>
           <div class="field">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></svg>
@@ -185,6 +200,6 @@
       </section>
     </main>
 
-    <script src="app.js?v=20261202-3"></script>
+    <script src="app.js?v=20261202-4"></script>
   </body>
 </html>

@@ -10,6 +10,10 @@ function normalizeEmail(email) {
   return email.trim().toLowerCase();
 }
 
+function normalizePhone(phone) {
+  return phone.replace(/\D/g, "");
+}
+
 function getAccounts() {
   try {
     return JSON.parse(localStorage.getItem(ACCOUNT_STORAGE_KEY)) || [];
@@ -90,9 +94,16 @@ registerForm.addEventListener("submit", async (event) => {
 
   const name = registerForm.elements.name.value.trim();
   const email = normalizeEmail(registerForm.elements.email.value);
+  const phone = normalizePhone(registerForm.elements.phone.value);
   const password = registerForm.elements.password.value;
   const confirmPassword = registerForm.elements.confirmPassword.value;
   const accounts = getAccounts();
+
+  if (phone.length < 7 || phone.length > 15) {
+    setMessage("Enter a phone number with 7 to 15 digits.", "error");
+    registerForm.elements.phone.focus();
+    return;
+  }
 
   if (password !== confirmPassword) {
     setMessage("Passwords do not match. Please try again.", "error");
@@ -105,10 +116,19 @@ registerForm.addEventListener("submit", async (event) => {
     return;
   }
 
+  if (
+    accounts.some(
+      (account) => account.phone && normalizePhone(account.phone) === phone,
+    )
+  ) {
+    setMessage("An account with this phone number already exists.", "error");
+    return;
+  }
+
   const salt = crypto.randomUUID();
   const passwordHash = await hashPassword(password, salt);
 
-  accounts.push({ name, email, salt, passwordHash });
+  accounts.push({ name, email, phone, salt, passwordHash });
   saveAccounts(accounts);
   registerForm.reset();
   showForm("login");
@@ -125,8 +145,13 @@ loginForm.addEventListener("submit", async (event) => {
 
   const identifier = loginForm.elements.identifier.value.trim();
   const normalizedEmail = normalizeEmail(identifier);
+  const normalizedPhone = normalizePhone(identifier);
   const password = loginForm.elements.password.value;
-  const account = getAccounts().find((item) => item.email === normalizedEmail);
+  const account = getAccounts().find(
+    (item) =>
+      item.email === normalizedEmail ||
+      (item.phone && normalizePhone(item.phone) === normalizedPhone),
+  );
 
   if (!account) {
     setMessage("Email or password is incorrect.", "error");
