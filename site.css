@@ -109,8 +109,6 @@ a { color: inherit; text-decoration: none; }
   transition: background .18s, border-color .18s, color .18s;
 }
 .account-links a:hover { border-color: #efc783; color: #f6d69f; background: rgba(255,255,255,.08); }
-.account-links .register-link { border-color: #eabe7b; color: #142b3b; background: #eabe7b; }
-.account-links .register-link:hover { border-color: #f4d49b; color: #142b3b; background: #f4d49b; }
 .profile-menu {
   position: absolute;
   z-index: 3;
