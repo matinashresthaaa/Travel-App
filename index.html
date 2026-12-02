@@ -9,11 +9,12 @@
       content="Discover places worth remembering. Let Genuine Travel and Tours help plan your next adventure."
     />
     <title>Genuine Travel and Tours</title>
-    <link rel="stylesheet" href="site.css?v=5" />
+    <link rel="stylesheet" href="site.css?v=6" />
     <script src="site.js?v=1" defer></script>
   </head>
   <body>
-    <main class="landing">
+    <main>
+      <section class="landing">
       <div class="hero-images" id="hero-images" role="img" aria-label="Historic pagoda architecture in Kathmandu, Nepal">
         <div class="hero-image hero-image--kathmandu is-active"></div>
         <div class="hero-image"></div>
@@ -43,9 +44,9 @@
         <h1 id="hero-heading">Discover places<br />worth remembering.</h1>
         <p class="tagline">From dream destinations to unforgettable experiences, let us help you plan your next adventure.</p>
         <div class="hero-actions">
-          <button class="hero-button hero-button--outline" type="button" disabled aria-label="Explore Destinations, coming soon">
+          <a class="hero-button hero-button--outline" href="#destinations">
             Explore Destinations
-          </button>
+          </a>
           <button class="hero-button hero-button--primary" type="button" disabled aria-label="Plan My Trip, coming soon">
             Plan My Trip
           </button>
@@ -69,6 +70,145 @@
         </div>
         <p id="slide-status" class="visually-hidden" role="status" aria-live="polite"></p>
       </footer>
+      </section>
+
+      <section id="destinations" class="destinations-section" aria-labelledby="destinations-heading">
+        <div class="destinations-container">
+          <header class="destinations-intro">
+            <p class="section-eyebrow">Explore destinations</p>
+            <h2 id="destinations-heading">Find your next favorite place</h2>
+            <p>Discover memorable escapes in Nepal and around the world.</p>
+          </header>
+
+          <section class="destination-group" aria-labelledby="domestic-heading">
+            <div class="destination-group-heading">
+              <div>
+                <p class="section-eyebrow">Closer to home</p>
+                <h3 id="domestic-heading">Domestic destinations</h3>
+              </div>
+              <span class="destination-region">Nepal</span>
+            </div>
+            <div class="destination-grid">
+              <article class="destination-card">
+                <img
+                  src="https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Historic_Pagoda_Style_Architecture_in_Kathmandu_Durbar_Square-IMG_4069.jpg/1920px-Historic_Pagoda_Style_Architecture_in_Kathmandu_Durbar_Square-IMG_4069.jpg"
+                  alt="Pagoda architecture at Kathmandu Durbar Square"
+                  loading="lazy"
+                />
+                <div class="destination-card-copy">
+                  <p class="destination-country">Nepal · Culture</p>
+                  <h4>Kathmandu</h4>
+                  <p>Explore historic temples, lively streets, and rich Newari heritage.</p>
+                  <p class="destination-credit">Photo by <a href="https://commons.wikimedia.org/wiki/File:Historic_Pagoda_Style_Architecture_in_Kathmandu_Durbar_Square-IMG_4069.jpg" target="_blank" rel="noopener noreferrer">Bijay Chaurasia</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></p>
+                </div>
+              </article>
+              <article class="destination-card">
+                <img
+                  src="https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Phewa_Lake_of_Pokhara_city.jpg/1920px-Phewa_Lake_of_Pokhara_city.jpg"
+                  alt="Phewa Lake in Pokhara"
+                  loading="lazy"
+                />
+                <div class="destination-card-copy">
+                  <p class="destination-country">Nepal · Lakeside</p>
+                  <h4>Pokhara</h4>
+                  <p>Unwind by Phewa Lake with the Annapurna range on the horizon.</p>
+                  <p class="destination-credit">Photo by <a href="https://commons.wikimedia.org/wiki/File:Phewa_Lake_of_Pokhara_city.jpg" target="_blank" rel="noopener noreferrer">Iamavinashk</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></p>
+                </div>
+              </article>
+              <article class="destination-card">
+                <img
+                  src="https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Bhaktapur_Durbar_Square_4.jpg/1920px-Bhaktapur_Durbar_Square_4.jpg"
+                  alt="Historic buildings at Bhaktapur Durbar Square"
+                  loading="lazy"
+                />
+                <div class="destination-card-copy">
+                  <p class="destination-country">Nepal · Heritage</p>
+                  <h4>Bhaktapur</h4>
+                  <p>Discover traditional architecture, courtyards, and local crafts.</p>
+                  <p class="destination-credit">Photo by <a href="https://commons.wikimedia.org/wiki/File:Bhaktapur_Durbar_Square_4.jpg" target="_blank" rel="noopener noreferrer">Janak Bhatta</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></p>
+                </div>
+              </article>
+              <article class="destination-card">
+                <img
+                  src="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Chitwan_national_Park.jpg/1920px-Chitwan_national_Park.jpg"
+                  alt="Wildlife at Chitwan National Park"
+                  loading="lazy"
+                />
+                <div class="destination-card-copy">
+                  <p class="destination-country">Nepal · Wildlife</p>
+                  <h4>Chitwan</h4>
+                  <p>Experience subtropical landscapes and wildlife in the Terai.</p>
+                  <p class="destination-credit">Photo by <a href="https://commons.wikimedia.org/wiki/File:Chitwan_national_Park.jpg" target="_blank" rel="noopener noreferrer">Sanjaya Adhikari</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></p>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <section class="destination-group" aria-labelledby="international-heading">
+            <div class="destination-group-heading">
+              <div>
+                <p class="section-eyebrow">Further afield</p>
+                <h3 id="international-heading">International destinations</h3>
+              </div>
+              <span class="destination-region">Around the world</span>
+            </div>
+            <div class="destination-grid">
+              <article class="destination-card">
+                <img
+                  src="https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Bali%2C_Rice_fields%2C_Rice_terraces_in_East_Bali%2C_Indonesia.jpg/1920px-Bali%2C_Rice_fields%2C_Rice_terraces_in_East_Bali%2C_Indonesia.jpg"
+                  alt="Green rice terraces in Bali, Indonesia"
+                  loading="lazy"
+                />
+                <div class="destination-card-copy">
+                  <p class="destination-country">Indonesia · Island escape</p>
+                  <h4>Bali</h4>
+                  <p>Find tropical coastlines, lush landscapes, and island culture.</p>
+                  <p class="destination-credit">Photo by <a href="https://commons.wikimedia.org/wiki/File:Bali,_Rice_fields,_Rice_terraces_in_East_Bali,_Indonesia.jpg" target="_blank" rel="noopener noreferrer">Vyacheslav Argenberg</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
+                </div>
+              </article>
+              <article class="destination-card">
+                <img
+                  src="https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Eiffel_Tower_and_Pont_Alexandre_III_at_night.jpg/1920px-Eiffel_Tower_and_Pont_Alexandre_III_at_night.jpg"
+                  alt="The Eiffel Tower and Pont Alexandre III at night in Paris"
+                  loading="lazy"
+                />
+                <div class="destination-card-copy">
+                  <p class="destination-country">France · City break</p>
+                  <h4>Paris</h4>
+                  <p>Enjoy iconic landmarks, neighborhood cafes, and art-filled days.</p>
+                  <p class="destination-credit">Photo by <a href="https://commons.wikimedia.org/wiki/File:Eiffel_Tower_and_Pont_Alexandre_III_at_night.jpg" target="_blank" rel="noopener noreferrer">Getfunky Paris</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a></p>
+                </div>
+              </article>
+              <article class="destination-card">
+                <img
+                  src="https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Minato_City%2C_Tokyo%2C_Japan.jpg/1920px-Minato_City%2C_Tokyo%2C_Japan.jpg"
+                  alt="Tokyo skyline and Tokyo Tower at golden hour"
+                  loading="lazy"
+                />
+                <div class="destination-card-copy">
+                  <p class="destination-country">Japan · City &amp; culture</p>
+                  <h4>Tokyo</h4>
+                  <p>Explore a vibrant mix of modern city life and timeless tradition.</p>
+                  <p class="destination-credit">Photo by <a href="https://commons.wikimedia.org/wiki/File:Minato_City,_Tokyo,_Japan.jpg" target="_blank" rel="noopener noreferrer">David Kernan</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
+                </div>
+              </article>
+              <article class="destination-card">
+                <img
+                  src="https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Dubai_Skyline_mit_Burj_Khalifa_%2818241030269%29.jpg/1920px-Dubai_Skyline_mit_Burj_Khalifa_%2818241030269%29.jpg"
+                  alt="Dubai skyline with the Burj Khalifa"
+                  loading="lazy"
+                />
+                <div class="destination-card-copy">
+                  <p class="destination-country">United Arab Emirates · City break</p>
+                  <h4>Dubai</h4>
+                  <p>See striking architecture, desert scenery, and waterfront views.</p>
+                  <p class="destination-credit">Photo by <a href="https://commons.wikimedia.org/wiki/File:Dubai_Skyline_mit_Burj_Khalifa_(18241030269).jpg" target="_blank" rel="noopener noreferrer">Tim Reckmann</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a></p>
+                </div>
+              </article>
+            </div>
+          </section>
+        </div>
+      </section>
     </main>
   </body>
 </html>
