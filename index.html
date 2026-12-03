@@ -9,10 +9,28 @@
       content="Discover places worth remembering. Let Genuine Travel and Tours help plan your next adventure."
     />
     <title>Genuine Travel and Tours</title>
-    <link rel="stylesheet" href="site.css?v=20" />
-    <script src="site.js?v=16" defer></script>
+    <link rel="stylesheet" href="site.css?v=30" />
+    <script src="site.js?v=19" defer></script>
   </head>
   <body>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Genuine Travel and Tours home">
+        <span class="brand-mark" aria-hidden="true">G</span>
+        <span>Genuine Travel and Tours</span>
+      </a>
+      <nav class="account-links" aria-label="Main navigation">
+        <a id="profile-link" class="profile-link" href="auth.html?mode=login">Profile</a>
+        <a class="contact-link" href="#contact">Contact</a>
+      </nav>
+      <div id="profile-menu" class="profile-menu" role="region" aria-label="Profile details" hidden>
+        <p class="profile-eyebrow">Your profile</p>
+        <p id="profile-name" class="profile-name"></p>
+        <p id="profile-email" class="profile-email"></p>
+        <div class="profile-divider"></div>
+        <button id="logout-button" class="logout-button" type="button">Log out</button>
+        <p id="logout-status" class="logout-status" role="status" hidden></p>
+      </div>
+    </header>
     <main>
       <section class="landing">
       <div class="hero-images" id="hero-images" role="img" aria-label="Historic pagoda architecture in Kathmandu, Nepal">
@@ -20,25 +38,6 @@
         <div class="hero-image"></div>
       </div>
       <div class="hero-shade"></div>
-
-      <header class="topbar">
-        <a class="brand" href="./" aria-label="Genuine Travel and Tours home">
-          <span class="brand-mark" aria-hidden="true">G</span>
-          <span>Genuine Travel and Tours</span>
-        </a>
-        <nav class="account-links" aria-label="Main navigation">
-          <a id="profile-link" class="profile-link" href="auth.html?mode=login">Profile</a>
-          <a class="contact-link" href="#contact">Contact</a>
-        </nav>
-        <div id="profile-menu" class="profile-menu" role="region" aria-label="Profile details" hidden>
-          <p class="profile-eyebrow">Your profile</p>
-          <p id="profile-name" class="profile-name"></p>
-          <p id="profile-email" class="profile-email"></p>
-          <div class="profile-divider"></div>
-          <button id="logout-button" class="logout-button" type="button">Log out</button>
-          <p id="logout-status" class="logout-status" role="status" hidden></p>
-        </div>
-      </header>
 
       <section class="hero-copy" aria-labelledby="hero-heading">
         <p class="hello">Your journey starts here.</p>
@@ -153,6 +152,23 @@
             </button>
           </div>
           <p id="destination-feature-status" class="destination-feature-status" role="status" aria-live="polite"></p>
+          <section id="ai-destination-result" class="ai-destination-result" aria-labelledby="ai-destination-heading" hidden>
+            <div class="destination-grid ai-destination-grid">
+              <article class="destination-card ai-destination-card">
+                <img id="ai-destination-image" class="ai-destination-image" alt="" loading="lazy" hidden />
+                <div class="ai-destination-art" aria-hidden="true">
+                  <span>AI DESTINATION GUIDE</span>
+                </div>
+                <div class="destination-card-copy">
+                  <p class="destination-country">AI-POWERED SEARCH · WORLDWIDE</p>
+                  <h4 id="ai-destination-heading">Destination</h4>
+                  <p id="ai-destination-answer"></p>
+                  <p id="ai-destination-credit" class="destination-credit">Illustrated preview</p>
+                  <ul id="ai-destination-sources" class="assistant-sources ai-destination-sources" aria-label="Destination sources" hidden></ul>
+                </div>
+              </article>
+            </div>
+          </section>
 
           <section id="favorite-destinations" class="favorite-destinations" aria-labelledby="favorite-destinations-heading" hidden>
             <div class="destination-group-heading">
@@ -409,5 +425,30 @@
         </div>
       </section>
     </main>
+    <aside class="travel-assistant" aria-label="Travel assistant">
+      <section id="travel-assistant-panel" class="travel-assistant-panel" role="dialog" aria-labelledby="travel-assistant-heading" hidden>
+        <header class="travel-assistant-header">
+          <div>
+            <p class="travel-assistant-eyebrow">Your trip sidekick</p>
+            <h2 id="travel-assistant-heading">Travel assistant</h2>
+          </div>
+          <button id="travel-assistant-close" class="travel-assistant-close" type="button" aria-label="Close travel assistant">×</button>
+        </header>
+        <p class="travel-assistant-note">Messages are sent to Gemini. Ask about destinations or trip ideas, and verify important details with official sources.</p>
+        <div id="travel-assistant-messages" class="travel-assistant-messages" role="log" aria-live="polite" aria-relevant="additions">
+          <p class="assistant-message assistant-message--bot">Hi! Tell me what kind of trip you have in mind, and I’ll help you explore.</p>
+        </div>
+        <form id="travel-assistant-form" class="travel-assistant-form">
+          <label class="visually-hidden" for="travel-assistant-input">Message the travel assistant</label>
+          <textarea id="travel-assistant-input" rows="2" maxlength="1200" placeholder="Ask me anything about travel…" required></textarea>
+          <button id="travel-assistant-send" type="submit">Send</button>
+        </form>
+        <p class="travel-assistant-disclaimer">AI responses can be inaccurate. Verify key details before you travel.</p>
+      </section>
+      <button id="travel-assistant-toggle" class="travel-assistant-toggle" type="button" aria-expanded="false" aria-controls="travel-assistant-panel">
+        <span aria-hidden="true">✦</span>
+        <span>Ask AI</span>
+      </button>
+    </aside>
   </body>
 </html>

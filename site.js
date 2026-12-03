@@ -46,6 +46,80 @@ const destinations = [
   },
 ];
 
+function normalizeSearchText(value) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function renderAssistantSources(container, sources) {
+  const links = [];
+  const uniqueUrls = new Set();
+
+  (Array.isArray(sources) ? sources : []).forEach((source) => {
+    if (typeof source?.url !== "string") return;
+    let url;
+    try {
+      url = new URL(source.url);
+    } catch {
+      return;
+    }
+    if (url.protocol !== "https:" || uniqueUrls.has(url.href)) return;
+    uniqueUrls.add(url.href);
+
+    const item = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = url.href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = typeof source.title === "string" && source.title.trim()
+      ? source.title.trim()
+      : url.hostname;
+    item.append(link);
+    links.push(item);
+  });
+
+  container.replaceChildren(...links);
+  container.hidden = links.length === 0;
+  return links.length;
+}
+
+async function requestTravelAssistant(payload, signal) {
+  let response;
+  try {
+    response = await fetch("/api/assistant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal,
+    });
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
+    throw new Error("Could not connect to the travel assistant. Check that the Node server is running.");
+  }
+
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("The travel assistant returned an unreadable response. Check that the Node server is running.");
+  }
+
+  if (!result || typeof result !== "object" || Array.isArray(result)) {
+    throw new Error("The travel assistant returned an invalid response. Please try again.");
+  }
+  if (!response.ok) {
+    throw new Error(result.error || "The travel assistant could not complete that request. Please try again.");
+  }
+  if (typeof result.reply !== "string" || !result.reply.trim()) {
+    throw new Error("The travel assistant did not return an answer. Please try again.");
+  }
+  return result;
+}
+
 const heroImages = document.querySelector("#hero-images");
 const imageLayers = Array.from(document.querySelectorAll(".hero-image"));
 const destinationName = document.querySelector("#destination-name");
@@ -135,6 +209,279 @@ function startAutoplay() {
   autoplayTimer = window.setInterval(() => {
     showDestination((currentIndex + 1) % destinations.length);
   }, 7000);
+}
+
+function setupDestinationFeatures() {
+  const destinationSection = document.querySelector("#destinations");
+  const searchForm = document.querySelector("#destination-search-form");
+  const searchInput = document.querySelector("#destination-search");
+  const featureStatus = document.querySelector("#destination-feature-status");
+  const favoriteSection = document.querySelector("#favorite-destinations");
+  const favoriteGrid = document.querySelector("#favorite-destinations-grid");
+  const emptyState = document.querySelector("#favorite-empty-state");
+  const favoriteToggle = document.querySelector("#toggle-favorites");
+  const favoriteLabel = document.querySelector("#favorite-view-label");
+  const favoriteCount = document.querySelector("#favorite-count");
+  const aiDestinationResult = document.querySelector("#ai-destination-result");
+  const aiDestinationHeading = document.querySelector("#ai-destination-heading");
+  const aiDestinationAnswer = document.querySelector("#ai-destination-answer");
+  const aiDestinationImage = document.querySelector("#ai-destination-image");
+  const aiDestinationArt = document.querySelector(".ai-destination-art");
+  const aiDestinationCredit = document.querySelector("#ai-destination-credit");
+  const aiDestinationSources = document.querySelector("#ai-destination-sources");
+  const destinationGroups = Array.from(destinationSection.querySelectorAll(".destination-group"));
+  const destinationCards = Array.from(destinationSection.querySelectorAll(".destination-group .destination-card"));
+  const cardsById = new Map();
+  let destinationSearchController;
+  let activePhotoUrl;
+
+  function showDestinationPhoto(photo, name) {
+    aiDestinationCredit.replaceChildren();
+    aiDestinationImage.hidden = true;
+    aiDestinationImage.removeAttribute("src");
+
+    let imageUrl;
+    let sourceUrl;
+    let licenseUrl;
+    try {
+      imageUrl = new URL(photo?.url);
+      sourceUrl = new URL(photo?.sourceUrl);
+      licenseUrl = photo?.licenseUrl ? new URL(photo.licenseUrl) : undefined;
+    } catch {
+      imageUrl = undefined;
+      sourceUrl = undefined;
+    }
+
+    const isCommonsImage = imageUrl?.protocol === "https:" && imageUrl.hostname.endsWith(".wikimedia.org");
+    const isCommonsSource = sourceUrl?.protocol === "https:" && sourceUrl.hostname === "commons.wikimedia.org";
+    if (!isCommonsImage || !isCommonsSource) {
+      activePhotoUrl = undefined;
+      aiDestinationArt.hidden = false;
+      aiDestinationCredit.textContent = "Illustrated preview · No Commons photo was available.";
+      return;
+    }
+
+    aiDestinationImage.alt = `Scenic view of ${name}`;
+    aiDestinationImage.src = imageUrl.href;
+    aiDestinationImage.hidden = false;
+    aiDestinationArt.hidden = true;
+    activePhotoUrl = imageUrl.href;
+
+    const artistLink = document.createElement("a");
+    artistLink.href = sourceUrl.href;
+    artistLink.target = "_blank";
+    artistLink.rel = "noopener noreferrer";
+    artistLink.textContent = typeof photo.artist === "string" && photo.artist.trim()
+      ? photo.artist.trim()
+      : "Wikimedia Commons contributor";
+    aiDestinationCredit.append("Photo by ", artistLink);
+
+    if (typeof photo.license === "string" && photo.license.trim()) {
+      aiDestinationCredit.append(" · ");
+      if (licenseUrl?.protocol === "https:") {
+        const licenseLink = document.createElement("a");
+        licenseLink.href = licenseUrl.href;
+        licenseLink.target = "_blank";
+        licenseLink.rel = "noopener noreferrer";
+        licenseLink.textContent = photo.license.trim();
+        aiDestinationCredit.append(licenseLink);
+      } else {
+        aiDestinationCredit.append(document.createTextNode(photo.license.trim()));
+      }
+    }
+  }
+
+  aiDestinationImage.addEventListener("error", () => {
+    if (aiDestinationImage.hidden || aiDestinationImage.currentSrc !== activePhotoUrl) return;
+    aiDestinationImage.hidden = true;
+    aiDestinationArt.hidden = false;
+    aiDestinationCredit.textContent = "Illustrated preview · Destination photo could not be loaded.";
+  });
+
+  function destinationId(card) {
+    return normalizeSearchText(card.querySelector("h4").textContent).replace(/\s+/g, "-");
+  }
+
+  destinationCards.forEach((card) => {
+    const id = destinationId(card);
+    card.dataset.destinationId = id;
+    cardsById.set(id, card);
+
+    const name = card.querySelector("h4").textContent.trim();
+    const favoriteButton = document.createElement("button");
+    favoriteButton.className = "destination-favorite";
+    favoriteButton.type = "button";
+    favoriteButton.dataset.destinationId = id;
+    favoriteButton.setAttribute("aria-pressed", "false");
+    favoriteButton.setAttribute("aria-label", `Add ${name} to favorites`);
+    favoriteButton.title = `Add ${name} to favorites`;
+
+    const icon = document.createElement("span");
+    icon.className = "favorite-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = "♡";
+    favoriteButton.append(icon);
+    card.append(favoriteButton);
+  });
+
+  function readFavorites() {
+    try {
+      const savedFavorites = localStorage.getItem("favorite-destinations");
+      if (!savedFavorites) return new Set();
+
+      const parsed = JSON.parse(savedFavorites);
+      if (!Array.isArray(parsed) || parsed.some((id) => typeof id !== "string")) {
+        throw new TypeError("Saved favorites must be an array of destination IDs.");
+      }
+      return new Set(parsed.filter((id) => cardsById.has(id)));
+    } catch (error) {
+      console.error("Could not read saved favorite destinations.", error);
+      featureStatus.textContent = "Saved favorites could not be loaded from this browser.";
+      return new Set();
+    }
+  }
+
+  let favorites = readFavorites();
+
+  function updateFavoriteButtons() {
+    destinationSection.querySelectorAll(".destination-favorite").forEach((button) => {
+      const id = button.dataset.destinationId;
+      const name = cardsById.get(id)?.querySelector("h4").textContent.trim();
+      const isFavorite = favorites.has(id);
+      const label = `${isFavorite ? "Remove" : "Add"} ${name} ${isFavorite ? "from" : "to"} favorites`;
+      button.setAttribute("aria-pressed", String(isFavorite));
+      button.setAttribute("aria-label", label);
+      button.title = label;
+      button.querySelector(".favorite-icon").textContent = isFavorite ? "♥" : "♡";
+    });
+
+    favoriteCount.textContent = String(favorites.size);
+  }
+
+  function renderFavorites() {
+    const favoriteCards = Array.from(favorites, (id) => cardsById.get(id))
+      .filter(Boolean)
+      .map((card) => card.cloneNode(true));
+    favoriteGrid.replaceChildren(...favoriteCards);
+    emptyState.hidden = favoriteCards.length > 0;
+    updateFavoriteButtons();
+  }
+
+  function saveFavorites() {
+    try {
+      localStorage.setItem("favorite-destinations", JSON.stringify(Array.from(favorites)));
+      return true;
+    } catch (error) {
+      console.error("Could not save favorite destinations.", error);
+      featureStatus.textContent = "Favorites could not be saved in this browser.";
+      return false;
+    }
+  }
+
+  function getSearchableText(card) {
+    const description = Array.from(
+      card.querySelectorAll(".destination-card-copy > p:not(.destination-country):not(.destination-credit)"),
+      (paragraph) => paragraph.textContent,
+    );
+    return normalizeSearchText([
+      card.querySelector("h4").textContent,
+      card.querySelector(".destination-country").textContent,
+      card.querySelector("img").alt,
+      ...description,
+    ].join(" "));
+  }
+
+  function searchDestinations(query) {
+    const tokens = normalizeSearchText(query).split(/\s+/).filter(Boolean);
+    let matchCount = 0;
+
+    destinationGroups.forEach((group) => {
+      let groupMatchCount = 0;
+      group.querySelectorAll(".destination-card").forEach((card) => {
+        const matches = tokens.every((token) => getSearchableText(card).includes(token));
+        card.hidden = !matches;
+        if (matches) groupMatchCount += 1;
+      });
+
+      group.hidden = groupMatchCount === 0;
+      matchCount += groupMatchCount;
+    });
+
+    featureStatus.textContent = tokens.length === 0
+      ? `Showing all ${matchCount} destinations.`
+      : matchCount > 0
+        ? `Showing ${matchCount} ${matchCount === 1 ? "destination" : "destinations"} matching "${query.trim()}".`
+        : `No destinations found for "${query.trim()}". Try another search.`;
+    return matchCount;
+  }
+
+  searchForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const query = searchInput.value.trim();
+    destinationSearchController?.abort();
+    aiDestinationResult.hidden = true;
+    const matchCount = searchDestinations(query);
+    if (matchCount > 0 || !normalizeSearchText(query)) return;
+
+    const controller = new AbortController();
+    destinationSearchController = controller;
+    featureStatus.textContent = `No listed destination matches "${query}". Searching current travel information…`;
+    try {
+      const result = await requestTravelAssistant({ mode: "destination", message: query }, controller.signal);
+      if (destinationSearchController !== controller) return;
+      aiDestinationHeading.textContent = query;
+      aiDestinationAnswer.textContent = result.reply;
+      showDestinationPhoto(result.photo, query);
+      renderAssistantSources(aiDestinationSources, result.sources);
+      aiDestinationResult.hidden = false;
+      featureStatus.textContent = `No listed destination matched "${query}". An AI destination guide is ready below. Verify important details with official sources.`;
+    } catch (error) {
+      if (error.name === "AbortError") return;
+      featureStatus.textContent = error.message || "AI destination search failed. Please try again.";
+    } finally {
+      if (destinationSearchController === controller) destinationSearchController = undefined;
+    }
+  });
+
+  favoriteToggle.addEventListener("click", () => {
+    const isOpening = favoriteSection.hidden;
+    favoriteSection.hidden = !isOpening;
+    favoriteToggle.setAttribute("aria-expanded", String(isOpening));
+    favoriteLabel.textContent = isOpening ? "Hide favorite destinations" : "View favorite destinations";
+    if (isOpening) {
+      renderFavorites();
+      featureStatus.textContent = favorites.size === 0
+        ? "You have no favorite destinations yet."
+        : `Showing ${favorites.size} favorite ${favorites.size === 1 ? "destination" : "destinations"}.`;
+    }
+  });
+
+  destinationSection.addEventListener("click", (event) => {
+    const button = event.target.closest(".destination-favorite");
+    if (!button) return;
+
+    const { destinationId: id } = button.dataset;
+    const name = cardsById.get(id)?.querySelector("h4").textContent.trim();
+    if (!name) return;
+
+    const wasFavorite = favorites.has(id);
+    if (wasFavorite) favorites.delete(id);
+    else favorites.add(id);
+
+    const saved = saveFavorites();
+    if (!saved) {
+      if (wasFavorite) favorites.add(id);
+      else favorites.delete(id);
+      renderFavorites();
+      return;
+    }
+    renderFavorites();
+    featureStatus.textContent = wasFavorite
+      ? `${name} removed from favorites.`
+      : `${name} added to favorites.`;
+  });
+
+  renderFavorites();
 }
 
 document.querySelector("#previous-destination").addEventListener("click", () => {
@@ -271,15 +618,6 @@ function setupFlightSearch() {
     flightInquiry.hidden = false;
   }
 
-  function normalizeAirportSearch(value) {
-    return value
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLocaleLowerCase()
-      .replace(/[^a-z0-9]+/g, " ")
-      .trim();
-  }
-
   function closeAirportSuggestions(field) {
     field.list.hidden = true;
     field.input.setAttribute("aria-expanded", "false");
@@ -288,7 +626,7 @@ function setupFlightSearch() {
   }
 
   function renderAirportSuggestions(field) {
-    const queryTokens = normalizeAirportSearch(field.input.value).split(/\s+/).filter(Boolean);
+    const queryTokens = normalizeSearchText(field.input.value).split(/\s+/).filter(Boolean);
     field.matches = [];
     field.activeIndex = -1;
     field.list.replaceChildren();
@@ -416,7 +754,7 @@ function setupFlightSearch() {
 
       currentAirports = airports.map((airport) => ({
         ...airport,
-        searchText: normalizeAirportSearch(
+        searchText: normalizeSearchText(
           [airport.name, airport.city, airport.country, airport.code, airport.id]
             .filter(Boolean)
             .join(" "),
@@ -511,6 +849,81 @@ function setupFlightSearch() {
   });
 }
 
+function setupTravelAssistant() {
+  const toggle = document.querySelector("#travel-assistant-toggle");
+  const panel = document.querySelector("#travel-assistant-panel");
+  const closeButton = document.querySelector("#travel-assistant-close");
+  const form = document.querySelector("#travel-assistant-form");
+  const input = document.querySelector("#travel-assistant-input");
+  const sendButton = document.querySelector("#travel-assistant-send");
+  const messages = document.querySelector("#travel-assistant-messages");
+  const conversation = [];
+
+  function setOpen(isOpen) {
+    panel.hidden = !isOpen;
+    toggle.setAttribute("aria-expanded", String(isOpen));
+    if (isOpen) input.focus();
+    else toggle.focus();
+  }
+
+  function addMessage(role, text, sources = [], pending = false) {
+    const message = document.createElement("div");
+    message.className = `assistant-message assistant-message--${role}${pending ? " assistant-message--pending" : ""}`;
+    message.textContent = text;
+    if (Array.isArray(sources) && sources.length > 0) {
+      const sourceList = document.createElement("ul");
+      sourceList.className = "assistant-sources";
+      renderAssistantSources(sourceList, sources);
+      if (!sourceList.hidden) message.append(sourceList);
+    }
+    messages.append(message);
+    messages.scrollTop = messages.scrollHeight;
+    return message;
+  }
+
+  toggle.addEventListener("click", () => setOpen(panel.hidden));
+  closeButton.addEventListener("click", () => setOpen(false));
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !panel.hidden) setOpen(false);
+  });
+
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const message = input.value.trim();
+    if (!message || sendButton.disabled) return;
+
+    const history = conversation.slice(-8);
+    addMessage("user", message);
+    conversation.push({ role: "user", content: message });
+    input.value = "";
+    input.disabled = true;
+    sendButton.disabled = true;
+    const pendingMessage = addMessage("bot", "Thinking…", [], true);
+
+    try {
+      const result = await requestTravelAssistant({ mode: "chat", message, history });
+      pendingMessage.remove();
+      addMessage("bot", result.reply, result.sources);
+      conversation.push({ role: "assistant", content: result.reply });
+    } catch (error) {
+      pendingMessage.remove();
+      addMessage("bot", error.message || "I couldn't answer right now. Please try again.");
+    } finally {
+      input.disabled = false;
+      sendButton.disabled = false;
+      input.focus();
+    }
+  });
+}
+
 function setupProfile() {
   const storedSession = localStorage.getItem("account-portal-session");
   if (!storedSession) return;
@@ -579,6 +992,8 @@ function setupProfile() {
 }
 
 setupFlightSearch();
+setupDestinationFeatures();
+setupTravelAssistant();
 setupProfile();
 document.addEventListener("visibilitychange", startAutoplay);
 startAutoplay();
