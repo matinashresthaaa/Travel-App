@@ -241,6 +241,7 @@ function setupDestinationFeatures() {
   const aiDestinationResult = document.querySelector("#ai-destination-result");
   const aiDestinationHeading = document.querySelector("#ai-destination-heading");
   const aiDestinationResultsGrid = document.querySelector("#ai-destination-results-grid");
+  const contactEmail = document.querySelector(".contact-email");
   const destinationGroups = Array.from(destinationSection.querySelectorAll(".destination-group"));
   const destinationCards = Array.from(destinationSection.querySelectorAll(".destination-group .destination-card"));
   const cardsById = new Map();
@@ -355,6 +356,15 @@ function setupDestinationFeatures() {
     card.append(favoriteButton);
   }
 
+  function addInquiryLink(card, name) {
+    const inquiryLink = document.createElement("a");
+    inquiryLink.className = "destination-inquiry";
+    inquiryLink.href = `${contactEmail.href}?subject=${encodeURIComponent(`Travel inquiry: ${name}`)}`;
+    inquiryLink.textContent = "Inquiry";
+    inquiryLink.setAttribute("aria-label", `Inquire about ${name}`);
+    card.append(inquiryLink);
+  }
+
   function searchedDestinationId(name) {
     return `search-${normalizeSearchText(name).replace(/\s+/g, "-")}`;
   }
@@ -369,6 +379,7 @@ function setupDestinationFeatures() {
     cardsById.set(id, card);
     const name = card.querySelector("h4").textContent.trim();
     addFavoriteButton(card, id, name);
+    addInquiryLink(card, name);
   });
 
   function restoreSearchedFavorites() {
@@ -403,6 +414,7 @@ function setupDestinationFeatures() {
           photo: destination.photo || null,
         });
         addFavoriteButton(card, id, name);
+        addInquiryLink(card, name);
       });
     } catch (error) {
       console.error("Could not restore searched destination favorites.", error);
@@ -556,6 +568,7 @@ function setupDestinationFeatures() {
       cardsById.set(id, card);
       searchedDestinationsById.set(id, searchedDestination);
       addFavoriteButton(card, id, name);
+      addInquiryLink(card, name);
       aiDestinationHeading.textContent = `Destination guide for ${name}`;
       aiDestinationResultsGrid.replaceChildren(card);
       aiDestinationResult.hidden = false;
