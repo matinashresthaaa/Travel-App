@@ -46,6 +46,8 @@ const destinations = [
   },
 ];
 
+const SEARCH_DESTINATION_FAVORITES_KEY = "searched-destination-favorites";
+
 function normalizeSearchText(value) {
   return value
     .normalize("NFD")
@@ -53,6 +55,14 @@ function normalizeSearchText(value) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+}
+
+function formatDestinationName(value) {
+  return value
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLocaleLowerCase()
+    .replace(/(^|[\s-])\p{L}/gu, (letter) => letter.toLocaleUpperCase());
 }
 
 function renderAssistantSources(container, sources) {
@@ -114,7 +124,13 @@ async function requestTravelAssistant(payload, signal) {
   if (!response.ok) {
     throw new Error(result.error || "The travel assistant could not complete that request. Please try again.");
   }
-  if (typeof result.reply !== "string" || !result.reply.trim()) {
+  if (
+    payload.mode === "destination" &&
+    typeof result.summary !== "string"
+  ) {
+    throw new Error("Destination search returned an invalid response. Please try again.");
+  }
+  if (payload.mode === "chat" && (typeof result.reply !== "string" || !result.reply.trim())) {
     throw new Error("The travel assistant did not return an answer. Please try again.");
   }
   return result;
@@ -224,90 +240,105 @@ function setupDestinationFeatures() {
   const favoriteCount = document.querySelector("#favorite-count");
   const aiDestinationResult = document.querySelector("#ai-destination-result");
   const aiDestinationHeading = document.querySelector("#ai-destination-heading");
-  const aiDestinationAnswer = document.querySelector("#ai-destination-answer");
-  const aiDestinationImage = document.querySelector("#ai-destination-image");
-  const aiDestinationArt = document.querySelector(".ai-destination-art");
-  const aiDestinationCredit = document.querySelector("#ai-destination-credit");
-  const aiDestinationSources = document.querySelector("#ai-destination-sources");
+  const aiDestinationResultsGrid = document.querySelector("#ai-destination-results-grid");
   const destinationGroups = Array.from(destinationSection.querySelectorAll(".destination-group"));
   const destinationCards = Array.from(destinationSection.querySelectorAll(".destination-group .destination-card"));
   const cardsById = new Map();
+  const searchedDestinationsById = new Map();
   let destinationSearchController;
-  let activePhotoUrl;
 
-  function showDestinationPhoto(photo, name) {
-    aiDestinationCredit.replaceChildren();
-    aiDestinationImage.hidden = true;
-    aiDestinationImage.removeAttribute("src");
+  function createDestinationSearchCard(summary, photo, name) {
+    const card = document.createElement("article");
+    card.className = "destination-card ai-destination-card";
 
     let imageUrl;
-    let sourceUrl;
-    let licenseUrl;
+    let photoSourceUrl;
     try {
       imageUrl = new URL(photo?.url);
-      sourceUrl = new URL(photo?.sourceUrl);
-      licenseUrl = photo?.licenseUrl ? new URL(photo.licenseUrl) : undefined;
     } catch {
       imageUrl = undefined;
-      sourceUrl = undefined;
+    }
+    try {
+      photoSourceUrl = new URL(photo?.sourceUrl);
+    } catch {
+      photoSourceUrl = undefined;
     }
 
-    const isCommonsImage = imageUrl?.protocol === "https:" && imageUrl.hostname.endsWith(".wikimedia.org");
-    const isCommonsSource = sourceUrl?.protocol === "https:" && sourceUrl.hostname === "commons.wikimedia.org";
-    if (!isCommonsImage || !isCommonsSource) {
-      activePhotoUrl = undefined;
-      aiDestinationArt.hidden = false;
-      aiDestinationCredit.textContent = "Illustrated preview · No Commons photo was available.";
-      return;
+    const hasCommonsPhoto =
+      imageUrl?.protocol === "https:" &&
+      imageUrl.hostname.endsWith(".wikimedia.org") &&
+      photoSourceUrl?.protocol === "https:" &&
+      photoSourceUrl.hostname === "commons.wikimedia.org";
+    if (hasCommonsPhoto) {
+      const image = document.createElement("img");
+      image.src = imageUrl.href;
+      image.alt = `View of ${name}`;
+      image.loading = "lazy";
+      card.append(image);
+    } else {
+      const art = document.createElement("div");
+      art.className = "ai-destination-art";
+      art.setAttribute("aria-hidden", "true");
+      const label = document.createElement("span");
+      label.textContent = "TRAVEL SEARCH";
+      art.append(label);
+      card.append(art);
     }
 
-    aiDestinationImage.alt = `Scenic view of ${name}`;
-    aiDestinationImage.src = imageUrl.href;
-    aiDestinationImage.hidden = false;
-    aiDestinationArt.hidden = true;
-    activePhotoUrl = imageUrl.href;
+    const copy = document.createElement("div");
+    copy.className = "destination-card-copy";
 
-    const artistLink = document.createElement("a");
-    artistLink.href = sourceUrl.href;
-    artistLink.target = "_blank";
-    artistLink.rel = "noopener noreferrer";
-    artistLink.textContent = typeof photo.artist === "string" && photo.artist.trim()
-      ? photo.artist.trim()
-      : "Wikimedia Commons contributor";
-    aiDestinationCredit.append("Photo by ", artistLink);
+    const category = document.createElement("p");
+    category.className = "destination-country";
+    category.textContent = `${name} · Travel guide`;
 
-    if (typeof photo.license === "string" && photo.license.trim()) {
-      aiDestinationCredit.append(" · ");
-      if (licenseUrl?.protocol === "https:") {
-        const licenseLink = document.createElement("a");
-        licenseLink.href = licenseUrl.href;
-        licenseLink.target = "_blank";
-        licenseLink.rel = "noopener noreferrer";
-        licenseLink.textContent = photo.license.trim();
-        aiDestinationCredit.append(licenseLink);
-      } else {
-        aiDestinationCredit.append(document.createTextNode(photo.license.trim()));
+    const heading = document.createElement("h4");
+    heading.textContent = name;
+
+    const snippet = document.createElement("p");
+    snippet.className = "ai-destination-snippet";
+    snippet.textContent = summary;
+
+    copy.append(category, heading, snippet);
+    if (hasCommonsPhoto) {
+      const photoCredit = document.createElement("p");
+      photoCredit.className = "destination-credit";
+      const artistLink = document.createElement("a");
+      artistLink.href = photoSourceUrl.href;
+      artistLink.target = "_blank";
+      artistLink.rel = "noopener noreferrer";
+      artistLink.textContent = typeof photo.artist === "string" && photo.artist.trim()
+        ? photo.artist.trim()
+        : "Wikimedia Commons contributor";
+      photoCredit.append("Photo by ", artistLink);
+
+      if (typeof photo.license === "string" && photo.license.trim()) {
+        photoCredit.append(" · ");
+        let licenseUrl;
+        try {
+          licenseUrl = new URL(photo.licenseUrl);
+        } catch {
+          licenseUrl = undefined;
+        }
+        if (licenseUrl?.protocol === "https:") {
+          const licenseLink = document.createElement("a");
+          licenseLink.href = licenseUrl.href;
+          licenseLink.target = "_blank";
+          licenseLink.rel = "noopener noreferrer";
+          licenseLink.textContent = photo.license.trim();
+          photoCredit.append(licenseLink);
+        } else {
+          photoCredit.append(document.createTextNode(photo.license.trim()));
+        }
       }
+      copy.append(photoCredit);
     }
+
+    card.append(copy);
+    return card;
   }
 
-  aiDestinationImage.addEventListener("error", () => {
-    if (aiDestinationImage.hidden || aiDestinationImage.currentSrc !== activePhotoUrl) return;
-    aiDestinationImage.hidden = true;
-    aiDestinationArt.hidden = false;
-    aiDestinationCredit.textContent = "Illustrated preview · Destination photo could not be loaded.";
-  });
-
-  function destinationId(card) {
-    return normalizeSearchText(card.querySelector("h4").textContent).replace(/\s+/g, "-");
-  }
-
-  destinationCards.forEach((card) => {
-    const id = destinationId(card);
-    card.dataset.destinationId = id;
-    cardsById.set(id, card);
-
-    const name = card.querySelector("h4").textContent.trim();
+  function addFavoriteButton(card, id, name) {
     const favoriteButton = document.createElement("button");
     favoriteButton.className = "destination-favorite";
     favoriteButton.type = "button";
@@ -322,7 +353,64 @@ function setupDestinationFeatures() {
     icon.textContent = "♡";
     favoriteButton.append(icon);
     card.append(favoriteButton);
+  }
+
+  function searchedDestinationId(name) {
+    return `search-${normalizeSearchText(name).replace(/\s+/g, "-")}`;
+  }
+
+  function destinationId(card) {
+    return normalizeSearchText(card.querySelector("h4").textContent).replace(/\s+/g, "-");
+  }
+
+  destinationCards.forEach((card) => {
+    const id = destinationId(card);
+    card.dataset.destinationId = id;
+    cardsById.set(id, card);
+    const name = card.querySelector("h4").textContent.trim();
+    addFavoriteButton(card, id, name);
   });
+
+  function restoreSearchedFavorites() {
+    try {
+      const saved = localStorage.getItem(SEARCH_DESTINATION_FAVORITES_KEY);
+      if (!saved) return;
+      const searchedDestinations = JSON.parse(saved);
+      if (!Array.isArray(searchedDestinations)) {
+        throw new TypeError("Saved searched destinations must be an array.");
+      }
+
+      searchedDestinations.forEach((destination) => {
+        if (
+          !destination ||
+          typeof destination.name !== "string" ||
+          typeof destination.summary !== "string"
+        ) {
+          throw new TypeError("A saved searched destination is invalid.");
+        }
+        const name = formatDestinationName(destination.name);
+        const id = searchedDestinationId(name);
+        const card = createDestinationSearchCard(
+          destination.summary,
+          destination.photo,
+          name,
+        );
+        card.dataset.destinationId = id;
+        cardsById.set(id, card);
+        searchedDestinationsById.set(id, {
+          name,
+          summary: destination.summary,
+          photo: destination.photo || null,
+        });
+        addFavoriteButton(card, id, name);
+      });
+    } catch (error) {
+      console.error("Could not restore searched destination favorites.", error);
+      featureStatus.textContent = "Saved searched destinations could not be loaded from this browser.";
+    }
+  }
+
+  restoreSearchedFavorites();
 
   function readFavorites() {
     try {
@@ -370,6 +458,10 @@ function setupDestinationFeatures() {
   function saveFavorites() {
     try {
       localStorage.setItem("favorite-destinations", JSON.stringify(Array.from(favorites)));
+      localStorage.setItem(
+        SEARCH_DESTINATION_FAVORITES_KEY,
+        JSON.stringify(Array.from(favorites, (id) => searchedDestinationsById.get(id)).filter(Boolean)),
+      );
       return true;
     } catch (error) {
       console.error("Could not save favorite destinations.", error);
@@ -420,6 +512,7 @@ function setupDestinationFeatures() {
     const query = searchInput.value.trim();
     destinationSearchController?.abort();
     aiDestinationResult.hidden = true;
+    aiDestinationResultsGrid.replaceChildren();
     const matchCount = searchDestinations(query);
     if (matchCount > 0 || !normalizeSearchText(query)) return;
 
@@ -429,15 +522,34 @@ function setupDestinationFeatures() {
     try {
       const result = await requestTravelAssistant({ mode: "destination", message: query }, controller.signal);
       if (destinationSearchController !== controller) return;
-      aiDestinationHeading.textContent = query;
-      aiDestinationAnswer.textContent = result.reply;
-      showDestinationPhoto(result.photo, query);
-      renderAssistantSources(aiDestinationSources, result.sources);
+      if (!result.summary.trim()) {
+        featureStatus.textContent = `Tavily found no destination overview for "${query}". Try a more specific place name.`;
+        return;
+      }
+      const name = formatDestinationName(query);
+      const id = searchedDestinationId(name);
+      const searchedDestination = {
+        name,
+        summary: result.summary,
+        photo: result.photo,
+      };
+      const card = createDestinationSearchCard(
+        searchedDestination.summary,
+        searchedDestination.photo,
+        name,
+      );
+      card.dataset.destinationId = id;
+      cardsById.set(id, card);
+      searchedDestinationsById.set(id, searchedDestination);
+      addFavoriteButton(card, id, name);
+      aiDestinationHeading.textContent = `Destination guide for ${name}`;
+      aiDestinationResultsGrid.replaceChildren(card);
       aiDestinationResult.hidden = false;
-      featureStatus.textContent = `No listed destination matched "${query}". An AI destination guide is ready below. Verify important details with official sources.`;
+      updateFavoriteButtons();
+      featureStatus.textContent = `No listed destination matched "${query}". A travel guide is ready below. Verify important details with official sources.`;
     } catch (error) {
       if (error.name === "AbortError") return;
-      featureStatus.textContent = error.message || "AI destination search failed. Please try again.";
+      featureStatus.textContent = error.message || "Destination search failed. Please try again.";
     } finally {
       if (destinationSearchController === controller) destinationSearchController = undefined;
     }
