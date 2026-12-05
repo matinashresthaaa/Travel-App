@@ -1170,6 +1170,58 @@ a { color: inherit; text-decoration: none; }
 .contact-section .section-eyebrow { color: #f2cf99; }
 .contact-intro .section-eyebrow { margin: 0 0 10px; }
 
+.contact-map-wrapper {
+  position: relative;
+  margin-top: 20px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.contact-map-open {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  width: 150px;
+  max-width: calc(100% - 24px);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 16px;
+  border-radius: 6px;
+  color: #1a73e8;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.contact-map-open:hover { background: #f5f8fc; }
+.contact-map-open:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }
+
+.contact-map {
+  width: 100%;
+  height: 260px;
+  display: block;
+  border: 0;
+  background: rgba(255, 255, 255, .08);
+}
+
+.contact-map-marker {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #c84642;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
 .contact-section h2 {
   margin: 0;
   color: #fff;
