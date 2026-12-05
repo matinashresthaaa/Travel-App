@@ -99,12 +99,11 @@ body {
   flex: 0 0 38px;
   display: grid;
   place-items: center;
-  border: 1px solid #c99b5d;
-  border-radius: 50%;
-  color: #9b7443;
-  background: #fff;
+  color: #c83e32;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 21px;
+  font-size: 32px;
+  font-weight: 900;
+  line-height: 1;
 }
 
 .form-panel {
@@ -326,7 +325,7 @@ input:focus {
   .form-panel { padding: 28px 22px; }
   .auth-header { gap: 9px; margin-bottom: 24px; }
   .mobile-brand { gap: 8px; font-size: 13px; }
-  .brand-mark { width: 34px; height: 34px; flex-basis: 34px; font-size: 19px; }
+  .brand-mark { width: 34px; height: 34px; flex-basis: 34px; font-size: 28px; }
   h1 { font-size: 32px; }
 }
 

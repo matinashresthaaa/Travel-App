@@ -96,11 +96,11 @@ a { color: inherit; text-decoration: none; }
   height: 50px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(255,255,255,.58);
-  border-radius: 50%;
-  color: #f2cf99;
+  color: #c83e32;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 28px;
+  font-size: 42px;
+  font-weight: 900;
+  line-height: 1;
 }
 
 .account-links { display: flex; align-items: center; gap: 10px; }
@@ -1277,7 +1277,7 @@ a { color: inherit; text-decoration: none; }
 @media (max-width: 600px) {
   .topbar { width: 100%; min-height: 72px; padding: 0 17px; }
   .brand { gap: 8px; font-size: 19px; }
-  .brand-mark { width: 42px; height: 42px; font-size: 22px; }
+  .brand-mark { width: 42px; height: 42px; font-size: 36px; }
   .account-links { gap: 6px; }
   .account-links a { min-height: 34px; padding: 0 9px; font-size: 9px; }
   .hero-copy { width: calc(100% - 40px); padding: 45px 0 150px; }
@@ -1320,7 +1320,7 @@ a { color: inherit; text-decoration: none; }
 
 @media (max-width: 390px) {
   .brand { gap: 5px; font-size: 14px; }
-  .brand-mark { width: 32px; height: 32px; font-size: 17px; }
+  .brand-mark { width: 32px; height: 32px; font-size: 28px; }
   .account-links { gap: 3px; }
   .account-links a { min-height: 30px; padding: 0 5px; font-size: 8px; }
   .flight-search-form { grid-template-columns: minmax(0, 1fr); }
