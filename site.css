@@ -1048,6 +1048,47 @@ a { color: inherit; text-decoration: none; }
   transition: color .18s, background .18s, transform .18s;
 }
 
+.destination-inquiry {
+  position: absolute;
+  z-index: 1;
+  bottom: 12px;
+  left: 12px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 15px;
+  border: 1px solid rgba(255, 255, 255, .8);
+  border-radius: 999px;
+  color: #fff;
+  background: #27475a;
+  box-shadow: 0 4px 12px rgba(8, 24, 36, .2);
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(6px);
+  transition: opacity .18s, transform .18s, background .18s;
+}
+
+.destination-card:hover .destination-inquiry,
+.destination-card:focus-within .destination-inquiry {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.destination-inquiry:hover { background: #1f3440; }
+.destination-inquiry:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+@media (hover: none) {
+  .destination-inquiry {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+}
+
 .destination-favorite:hover { transform: scale(1.08); color: #b94e57; }
 .destination-favorite[aria-pressed="true"] { color: #b94e57; }
 .destination-favorite:focus-visible { outline: 2px solid #9b7443; outline-offset: 3px; }
@@ -1119,14 +1160,15 @@ a { color: inherit; text-decoration: none; }
 
 .contact-container {
   width: min(1200px, 100%);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: 64px;
   margin: 0 auto;
 }
 
 .contact-section .section-eyebrow { color: #f2cf99; }
+.contact-intro .section-eyebrow { margin: 0 0 10px; }
 
 .contact-section h2 {
   margin: 0;
@@ -1136,34 +1178,46 @@ a { color: inherit; text-decoration: none; }
   font-weight: 500;
 }
 
-.contact-section p:not(.section-eyebrow) {
-  margin: 10px 0 0;
+.contact-details {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  font-style: normal;
+}
+
+.contact-detail {
+  display: grid;
+  gap: 5px;
+}
+
+.contact-detail h3 {
+  margin: 0;
+  color: #f2cf99;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.contact-detail p,
+.contact-detail a {
+  margin: 0;
   color: rgba(255, 255, 255, .76);
   font-size: 13px;
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
-.contact-email {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 16px;
-  border: 1px solid rgba(255, 255, 255, .72);
-  border-radius: 4px;
+.contact-detail a {
   color: #fff;
-  font-size: 12px;
-  font-weight: 800;
-  transition: background .18s, border-color .18s, color .18s;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color .18s;
 }
 
-.contact-email:hover {
-  border-color: #efc783;
-  color: #f6d69f;
-  background: rgba(255, 255, 255, .08);
-}
+.contact-detail a:hover { color: #f6d69f; }
 
-.contact-email:focus-visible {
+.contact-detail a:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 3px;
 }
@@ -1208,7 +1262,7 @@ a { color: inherit; text-decoration: none; }
   .destination-card h4 { font-size: 20px; }
   .destination-card-copy > p:not(.destination-country):not(.destination-credit) { min-height: 56px; font-size: 11px; }
   .contact-section { padding: 52px 20px; }
-  .contact-container { align-items: flex-start; flex-direction: column; gap: 20px; }
+  .contact-container { grid-template-columns: 1fr; gap: 28px; }
   .destination-credit { font-size: 8px; }
 }
 
