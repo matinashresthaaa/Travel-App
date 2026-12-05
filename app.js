@@ -1,5 +1,3 @@
-const ACCOUNT_STORAGE_KEY = "account-portal-users";
-
 const loginLink = document.querySelector("#login-link");
 const registerLink = document.querySelector("#register-link");
 const loginForm = document.querySelector("#login-form");
@@ -12,18 +10,6 @@ function normalizeEmail(email) {
 
 function normalizePhone(phone) {
   return phone.replace(/\D/g, "");
-}
-
-function getAccounts() {
-  try {
-    return JSON.parse(localStorage.getItem(ACCOUNT_STORAGE_KEY)) || [];
-  } catch {
-    return [];
-  }
-}
-
-function saveAccounts(accounts) {
-  localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(accounts));
 }
 
 function setMessage(text, type = "") {
@@ -42,33 +28,32 @@ function showForm(formName) {
   firstInput.focus();
 }
 
-function bytesToHex(bytes) {
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
-    "",
-  );
-}
+async function requestAccountApi(path, body) {
+  let response;
+  try {
+    response = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify(body),
+    });
+  } catch (error) {
+    console.error("Could not reach the account service.", error);
+    throw new Error("Could not reach the app server. Make sure it is running and try again.");
+  }
 
-async function hashPassword(password, salt) {
-  const encoder = new TextEncoder();
-  const keyMaterial = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(password),
-    "PBKDF2",
-    false,
-    ["deriveBits"],
-  );
-  const bits = await crypto.subtle.deriveBits(
-    {
-      name: "PBKDF2",
-      salt: encoder.encode(salt),
-      iterations: 100000,
-      hash: "SHA-256",
-    },
-    keyMaterial,
-    256,
-  );
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    console.error("The account service returned an unreadable response.", error);
+    throw new Error("The server returned an unreadable response. Please try again.");
+  }
 
-  return bytesToHex(new Uint8Array(bits));
+  if (!response.ok) {
+    throw new Error(result?.error || "The account request failed. Please try again.");
+  }
+  return result;
 }
 
 loginLink.addEventListener("click", () => showForm("login"));
@@ -99,12 +84,11 @@ registerForm.addEventListener("submit", async (event) => {
 
   const name = registerForm.elements.name.value.trim();
   const email = normalizeEmail(registerForm.elements.email.value);
-  const phone = normalizePhone(registerForm.elements.phone.value);
+  const phone = registerForm.elements.phone.value.trim();
   const password = registerForm.elements.password.value;
   const confirmPassword = registerForm.elements.confirmPassword.value;
-  const accounts = getAccounts();
 
-  if (phone.length < 7 || phone.length > 15) {
+  if (normalizePhone(phone).length < 7 || normalizePhone(phone).length > 15) {
     setMessage("Enter a phone number with 7 to 15 digits.", "error");
     registerForm.elements.phone.focus();
     return;
@@ -116,28 +100,25 @@ registerForm.addEventListener("submit", async (event) => {
     return;
   }
 
-  if (accounts.some((account) => account.email === email)) {
-    setMessage("An account with this email already exists.", "error");
-    return;
+  const submitButton = registerForm.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  setMessage("Creating your account...");
+
+  try {
+    const result = await requestAccountApi("/api/accounts/register", {
+      name,
+      email,
+      phone,
+      password,
+    });
+    registerForm.reset();
+    showForm("login");
+    setMessage(result.message, "success");
+  } catch (error) {
+    setMessage(error.message || "Account registration failed. Please try again.", "error");
+  } finally {
+    submitButton.disabled = false;
   }
-
-  if (
-    accounts.some(
-      (account) => account.phone && normalizePhone(account.phone) === phone,
-    )
-  ) {
-    setMessage("An account with this phone number already exists.", "error");
-    return;
-  }
-
-  const salt = crypto.randomUUID();
-  const passwordHash = await hashPassword(password, salt);
-
-  accounts.push({ name, email, phone, salt, passwordHash });
-  saveAccounts(accounts);
-  registerForm.reset();
-  showForm("login");
-  setMessage("Account registered successfully. You can now log in.", "success");
 });
 
 loginForm.addEventListener("submit", async (event) => {
@@ -149,29 +130,17 @@ loginForm.addEventListener("submit", async (event) => {
   }
 
   const identifier = loginForm.elements.identifier.value.trim();
-  const normalizedEmail = normalizeEmail(identifier);
-  const normalizedPhone = normalizePhone(identifier);
   const password = loginForm.elements.password.value;
-  const account = getAccounts().find(
-    (item) =>
-      item.email === normalizedEmail ||
-      (item.phone && normalizePhone(item.phone) === normalizedPhone),
-  );
+  const submitButton = loginForm.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  setMessage("Logging in...");
 
-  if (!account) {
-    setMessage("Email or password is incorrect.", "error");
-    return;
+  try {
+    await requestAccountApi("/api/accounts/login", { identifier, password });
+    window.location.assign("index.html");
+  } catch (error) {
+    setMessage(error.message || "Login failed. Please try again.", "error");
+  } finally {
+    submitButton.disabled = false;
   }
-
-  const passwordHash = await hashPassword(password, account.salt);
-  if (passwordHash !== account.passwordHash) {
-    setMessage("Email or password is incorrect.", "error");
-    return;
-  }
-
-  localStorage.setItem(
-    "account-portal-session",
-    JSON.stringify({ name: account.name, email: account.email }),
-  );
-  window.location.assign("index.html");
 });

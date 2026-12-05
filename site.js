@@ -48,6 +48,29 @@ const destinations = [
 
 const SEARCH_DESTINATION_FAVORITES_KEY = "searched-destination-favorites";
 
+async function requestApiJson(path, options = {}) {
+  let response;
+  try {
+    response = await fetch(path, { credentials: "same-origin", ...options });
+  } catch (error) {
+    console.error(`Could not reach ${path}.`, error);
+    throw new Error("Could not reach the app server. Make sure it is running and try again.");
+  }
+
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    console.error(`The server returned an unreadable response for ${path}.`, error);
+    throw new Error("The server returned an unreadable response. Please try again.");
+  }
+
+  if (!response.ok) {
+    throw new Error(result?.error || `The request failed with status ${response.status}.`);
+  }
+  return result;
+}
+
 function normalizeSearchText(value) {
   return value
     .normalize("NFD")
@@ -241,7 +264,15 @@ function setupDestinationFeatures() {
   const aiDestinationResult = document.querySelector("#ai-destination-result");
   const aiDestinationHeading = document.querySelector("#ai-destination-heading");
   const aiDestinationResultsGrid = document.querySelector("#ai-destination-results-grid");
-  const contactEmail = document.querySelector(".contact-email");
+  const inquiryDialog = document.querySelector("#destination-inquiry-dialog");
+  const inquiryForm = document.querySelector("#destination-inquiry-form");
+  const inquiryDestination = document.querySelector("#destination-inquiry-destination");
+  const inquiryNameInput = document.querySelector("#destination-inquiry-name");
+  const inquiryPhoneInput = document.querySelector("#destination-inquiry-phone");
+  const inquiryEmailInput = document.querySelector("#destination-inquiry-email");
+  const inquiryStatus = document.querySelector("#destination-inquiry-status");
+  const inquiryCloseButton = document.querySelector("#destination-inquiry-close");
+  const inquiryCancelButton = document.querySelector("#destination-inquiry-cancel");
   const destinationGroups = Array.from(destinationSection.querySelectorAll(".destination-group"));
   const destinationCards = Array.from(destinationSection.querySelectorAll(".destination-group .destination-card"));
   const cardsById = new Map();
@@ -356,13 +387,21 @@ function setupDestinationFeatures() {
     card.append(favoriteButton);
   }
 
-  function addInquiryLink(card, name) {
-    const inquiryLink = document.createElement("a");
-    inquiryLink.className = "destination-inquiry";
-    inquiryLink.href = `${contactEmail.href}?subject=${encodeURIComponent(`Travel inquiry: ${name}`)}`;
-    inquiryLink.textContent = "Inquiry";
-    inquiryLink.setAttribute("aria-label", `Inquire about ${name}`);
-    card.append(inquiryLink);
+  function saveInquiry(destinationName, contactInfo = {}) {
+    return requestApiJson("/api/inquiries", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...contactInfo, destination: destinationName }),
+    });
+  }
+
+  function addInquiryButton(card, name) {
+    const inquiryButton = document.createElement("button");
+    inquiryButton.className = "destination-inquiry";
+    inquiryButton.type = "button";
+    inquiryButton.textContent = "Inquiry";
+    inquiryButton.setAttribute("aria-label", `Inquire about ${name}`);
+    card.append(inquiryButton);
   }
 
   function searchedDestinationId(name) {
@@ -379,7 +418,7 @@ function setupDestinationFeatures() {
     cardsById.set(id, card);
     const name = card.querySelector("h4").textContent.trim();
     addFavoriteButton(card, id, name);
-    addInquiryLink(card, name);
+    addInquiryButton(card, name);
   });
 
   function restoreSearchedFavorites() {
@@ -414,7 +453,7 @@ function setupDestinationFeatures() {
           photo: destination.photo || null,
         });
         addFavoriteButton(card, id, name);
-        addInquiryLink(card, name);
+        addInquiryButton(card, name);
       });
     } catch (error) {
       console.error("Could not restore searched destination favorites.", error);
@@ -568,7 +607,7 @@ function setupDestinationFeatures() {
       cardsById.set(id, card);
       searchedDestinationsById.set(id, searchedDestination);
       addFavoriteButton(card, id, name);
-      addInquiryLink(card, name);
+      addInquiryButton(card, name);
       aiDestinationHeading.textContent = `Destination guide for ${name}`;
       aiDestinationResultsGrid.replaceChildren(card);
       aiDestinationResult.hidden = false;
@@ -595,7 +634,37 @@ function setupDestinationFeatures() {
     }
   });
 
-  destinationSection.addEventListener("click", (event) => {
+  destinationSection.addEventListener("click", async (event) => {
+    const inquiryButton = event.target.closest(".destination-inquiry");
+    if (inquiryButton) {
+      const name = inquiryButton.closest(".destination-card")?.querySelector("h4")?.textContent.trim();
+      if (!name) {
+        console.error("Could not open an inquiry because the destination name is missing.");
+        return;
+      }
+      inquiryButton.disabled = true;
+      try {
+        const { user } = await requestApiJson("/api/accounts/session", { method: "GET" });
+        if (user) {
+          const result = await saveInquiry(name);
+          featureStatus.textContent = result.message;
+          return;
+        }
+
+        inquiryForm.reset();
+        inquiryStatus.hidden = true;
+        inquiryStatus.textContent = "";
+        inquiryDestination.textContent = name;
+        inquiryDialog.showModal();
+        inquiryNameInput.focus();
+      } catch (error) {
+        featureStatus.textContent = error.message || "Could not save your inquiry. Please try again.";
+      } finally {
+        inquiryButton.disabled = false;
+      }
+      return;
+    }
+
     const button = event.target.closest(".destination-favorite");
     if (!button) return;
 
@@ -618,6 +687,39 @@ function setupDestinationFeatures() {
     featureStatus.textContent = wasFavorite
       ? `${name} removed from favorites.`
       : `${name} added to favorites.`;
+  });
+
+  inquiryCloseButton.addEventListener("click", () => inquiryDialog.close());
+  inquiryCancelButton.addEventListener("click", () => inquiryDialog.close());
+  inquiryDialog.addEventListener("click", (event) => {
+    if (event.target === inquiryDialog) inquiryDialog.close();
+  });
+  inquiryDialog.addEventListener("close", () => {
+    inquiryForm.reset();
+    inquiryDestination.textContent = "";
+    inquiryStatus.hidden = true;
+    inquiryStatus.textContent = "";
+  });
+  inquiryForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const destinationName = inquiryDestination.textContent.trim();
+    const submitButton = inquiryForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    inquiryStatus.textContent = "Saving your inquiry...";
+    inquiryStatus.hidden = false;
+    try {
+      const result = await saveInquiry(destinationName, {
+        name: inquiryNameInput.value.trim(),
+        phone: inquiryPhoneInput.value.trim(),
+        email: inquiryEmailInput.value.trim(),
+      });
+      inquiryDialog.close();
+      featureStatus.textContent = result.message;
+    } catch (error) {
+      inquiryStatus.textContent = error.message || "Could not save your inquiry. Please try again.";
+    } finally {
+      submitButton.disabled = false;
+    }
   });
 
   renderFavorites();
@@ -706,9 +808,9 @@ function setupFlightSearch() {
         },
         {
           key: "email",
-          label: passengerNumber === 1 ? "Email (required)" : "Email (optional)",
+          label: "Email (optional)",
           type: "email",
-          required: passengerNumber === 1,
+          required: false,
           autocomplete: passengerNumber === 1 ? "email" : "off",
           maxLength: 254,
         },
@@ -1063,28 +1165,25 @@ function setupTravelAssistant() {
   });
 }
 
-function setupProfile() {
-  const storedSession = localStorage.getItem("account-portal-session");
-  if (!storedSession) return;
-
+async function setupProfile() {
   let session;
   try {
-    session = JSON.parse(storedSession);
+    ({ user: session } = await requestApiJson("/api/accounts/session", { method: "GET" }));
   } catch (error) {
-    console.error("Could not read the saved profile session.", error);
-    profileLink.title = "Saved profile could not be read. Log in again.";
+    console.error("Could not load the account session.", error);
+    profileLink.title = error.message || "Could not load your profile. Try again later.";
     return;
   }
+  if (!session) return;
 
   if (
-    !session ||
     typeof session.name !== "string" ||
     !session.name.trim() ||
     typeof session.email !== "string" ||
     !session.email.trim()
   ) {
-    console.error("The saved profile session is missing a valid name or email.");
-    profileLink.title = "Saved profile is incomplete. Log in again.";
+    console.error("The account session is missing a valid name or email.");
+    profileLink.title = "Your profile is incomplete. Log in again.";
     return;
   }
 
@@ -1095,17 +1194,18 @@ function setupProfile() {
   profileLink.setAttribute("aria-controls", "profile-menu");
   profileLink.setAttribute("aria-expanded", "false");
 
-  logoutButton.addEventListener("click", () => {
+  logoutButton.addEventListener("click", async () => {
+    logoutButton.disabled = true;
+    logoutStatus.hidden = true;
     try {
-      localStorage.removeItem("account-portal-session");
+      await requestApiJson("/api/accounts/logout", { method: "POST" });
+      window.location.reload();
     } catch (error) {
-      console.error("Could not clear the saved profile session.", error);
-      logoutStatus.textContent = "Could not log out. Please try again.";
+      console.error("Could not end the account session.", error);
+      logoutStatus.textContent = error.message || "Could not log out. Please try again.";
       logoutStatus.hidden = false;
-      return;
+      logoutButton.disabled = false;
     }
-
-    window.location.reload();
   });
 
   profileLink.addEventListener("click", (event) => {

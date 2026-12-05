@@ -1,6 +1,11 @@
+require("dotenv").config();
+
 const { createServer } = require("node:http");
 const { readFile } = require("node:fs/promises");
 const path = require("node:path");
+const { createHash, randomBytes, scrypt: scryptCallback, timingSafeEqual } = require("node:crypto");
+const { promisify } = require("node:util");
+const { MongoClient } = require("mongodb");
 
 const rootDirectory = __dirname;
 const host = process.env.HOST || "127.0.0.1";
@@ -11,8 +16,12 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 const maxBodyBytes = 16 * 1024;
 const rateLimitWindowMs = 60 * 1000;
 const rateLimitMaxRequests = 12;
+const sessionCookieName = "gtt_session";
+const sessionLifetimeMs = 30 * 24 * 60 * 60 * 1000;
+const scrypt = promisify(scryptCallback);
 const requestCounts = new Map();
 let requestsSinceCleanup = 0;
+let databaseConnectionPromise;
 
 const contentTypes = new Map([
   [".css", "text/css; charset=utf-8"],
@@ -105,9 +114,9 @@ function validateRequest(payload) {
   return { mode, message: message.trim(), history };
 }
 
-function allowRequest(request) {
+function allowRequest(request, scope = "assistant") {
   const now = Date.now();
-  const address = request.socket.remoteAddress || "unknown";
+  const address = `${scope}:${request.socket.remoteAddress || "unknown"}`;
   const entry = requestCounts.get(address);
 
   requestsSinceCleanup += 1;
@@ -421,6 +430,315 @@ async function handleAssistantRequest(request, response) {
   }
 }
 
+async function getDatabase() {
+  if (!process.env.MONGODB_URI) {
+    throw new HttpError(503, "MongoDB is not configured. Add MONGODB_URI to .env and restart the server.");
+  }
+
+  if (!databaseConnectionPromise) {
+    databaseConnectionPromise = (async () => {
+      const client = new MongoClient(process.env.MONGODB_URI, {
+        serverSelectionTimeoutMS: 5000,
+      });
+      try {
+        await client.connect();
+        const database = client.db(process.env.MONGODB_DATABASE || "genuine_travel");
+        await Promise.all([
+          database.collection("accounts").createIndex({ email: 1 }, { unique: true }),
+          database.collection("accounts").createIndex({ phoneNormalized: 1 }, { unique: true }),
+          database.collection("sessions").createIndex({ tokenHash: 1 }, { unique: true }),
+          database.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+          database.collection("inquiries").createIndex({ createdAt: -1 }),
+        ]);
+        return { client, database };
+      } catch (error) {
+        try {
+          await client.close();
+        } catch (closeError) {
+          console.error("Could not close the failed MongoDB connection.", closeError);
+        }
+        throw error;
+      }
+    })().catch((error) => {
+      databaseConnectionPromise = undefined;
+      throw error;
+    });
+  }
+
+  return (await databaseConnectionPromise).database;
+}
+
+function sendDatabaseError(response, error, operation) {
+  if (error instanceof HttpError) {
+    sendJson(response, error.status, { error: error.message });
+    return;
+  }
+  if (error?.code === 11000) {
+    sendJson(response, 409, { error: "An account with that email or phone number already exists." });
+    return;
+  }
+  console.error(`${operation} failed.`, error);
+  sendJson(response, 503, {
+    error: "MongoDB is unavailable. Check MONGODB_URI and your Atlas network access settings.",
+  });
+}
+
+function normalizePhone(phone) {
+  return phone.replace(/\D/g, "");
+}
+
+function normalizeEmail(email) {
+  return email.trim().toLowerCase();
+}
+
+function readSessionToken(request) {
+  const cookieHeader = request.headers.cookie || "";
+  const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${sessionCookieName}=([a-f0-9]{64})(?:;|$)`));
+  return match?.[1] || "";
+}
+
+function hashSessionToken(token) {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+function setSessionCookie(response, token, maxAgeSeconds = Math.floor(sessionLifetimeMs / 1000)) {
+  const attributes = [
+    `${sessionCookieName}=${token}`,
+    "HttpOnly",
+    "SameSite=Strict",
+    "Path=/",
+    `Max-Age=${maxAgeSeconds}`,
+  ];
+  if (process.env.NODE_ENV === "production") attributes.push("Secure");
+  response.setHeader("Set-Cookie", attributes.join("; "));
+}
+
+async function createLoginSession(database, account, response) {
+  const token = randomBytes(32).toString("hex");
+  const createdAt = new Date();
+  await database.collection("sessions").insertOne({
+    tokenHash: hashSessionToken(token),
+    accountId: account._id,
+    createdAt,
+    expiresAt: new Date(createdAt.getTime() + sessionLifetimeMs),
+  });
+  setSessionCookie(response, token);
+}
+
+async function getSessionAccount(database, request) {
+  const token = readSessionToken(request);
+  if (!token) return null;
+
+  const sessions = database.collection("sessions");
+  const session = await sessions.findOne({
+    tokenHash: hashSessionToken(token),
+    expiresAt: { $gt: new Date() },
+  });
+  if (!session) return null;
+
+  const account = await database.collection("accounts").findOne(
+    { _id: session.accountId },
+    { projection: { name: 1, email: 1, phone: 1 } },
+  );
+  if (!account) {
+    await sessions.deleteOne({ _id: session._id });
+    return null;
+  }
+  return account;
+}
+
+function publicAccount(account) {
+  return {
+    name: account.name,
+    email: account.email,
+    phone: account.phone,
+  };
+}
+
+async function handleAccountRegistration(request, response) {
+  if (!allowRequest(request, "account")) {
+    sendJson(response, 429, { error: "Too many account requests. Please wait a minute and try again." });
+    return;
+  }
+
+  try {
+    const payload = await readJsonBody(request);
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new HttpError(400, "Enter your name, email, phone number, and password.");
+    }
+
+    const name = typeof payload.name === "string" ? payload.name.trim() : "";
+    const email = typeof payload.email === "string" ? normalizeEmail(payload.email) : "";
+    const phone = typeof payload.phone === "string" ? payload.phone.trim() : "";
+    const phoneNormalized = normalizePhone(phone);
+    const password = payload.password;
+
+    if (name.length < 2 || name.length > 100) {
+      throw new HttpError(400, "Enter a name between 2 and 100 characters.");
+    }
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new HttpError(400, "Enter a valid email address.");
+    }
+    if (phoneNormalized.length < 7 || phoneNormalized.length > 15) {
+      throw new HttpError(400, "Enter a phone number with 7 to 15 digits.");
+    }
+    if (typeof password !== "string" || password.length < 8 || password.length > 128) {
+      throw new HttpError(400, "Your password must be between 8 and 128 characters.");
+    }
+
+    const database = await getDatabase();
+    const accounts = database.collection("accounts");
+    const existingAccount = await accounts.findOne({
+      $or: [{ email }, { phoneNormalized }],
+    });
+    if (existingAccount) {
+      throw new HttpError(409, "An account with that email or phone number already exists.");
+    }
+
+    const passwordSalt = randomBytes(16).toString("hex");
+    const passwordHash = (await scrypt(password, passwordSalt, 64)).toString("hex");
+    await accounts.insertOne({
+      name,
+      email,
+      phone,
+      phoneNormalized,
+      passwordSalt,
+      passwordHash,
+      createdAt: new Date(),
+    });
+    sendJson(response, 201, { message: "Account created. You can now log in." });
+  } catch (error) {
+    sendDatabaseError(response, error, "Account registration");
+  }
+}
+
+async function handleAccountLogin(request, response) {
+  if (!allowRequest(request, "account")) {
+    sendJson(response, 429, { error: "Too many account requests. Please wait a minute and try again." });
+    return;
+  }
+
+  try {
+    const payload = await readJsonBody(request);
+    const identifier = typeof payload?.identifier === "string" ? payload.identifier.trim() : "";
+    const password = payload?.password;
+    if (!identifier || typeof password !== "string" || password.length > 128) {
+      throw new HttpError(400, "Enter your email or phone number and password.");
+    }
+
+    const database = await getDatabase();
+    const isEmail = identifier.includes("@");
+    const account = await database.collection("accounts").findOne(
+      isEmail
+        ? { email: normalizeEmail(identifier) }
+        : { phoneNormalized: normalizePhone(identifier) },
+    );
+    if (!account) {
+      throw new HttpError(401, "Email/phone number or password is incorrect.");
+    }
+
+    const suppliedHash = await scrypt(password, account.passwordSalt, 64);
+    const storedHash = Buffer.from(account.passwordHash, "hex");
+    if (storedHash.length !== suppliedHash.length || !timingSafeEqual(storedHash, suppliedHash)) {
+      throw new HttpError(401, "Email/phone number or password is incorrect.");
+    }
+
+    await createLoginSession(database, account, response);
+    sendJson(response, 200, { user: publicAccount(account) });
+  } catch (error) {
+    sendDatabaseError(response, error, "Account login");
+  }
+}
+
+async function handleCurrentAccount(request, response) {
+  if (!readSessionToken(request)) {
+    sendJson(response, 200, { user: null });
+    return;
+  }
+
+  try {
+    const database = await getDatabase();
+    const account = await getSessionAccount(database, request);
+    sendJson(response, 200, { user: account ? publicAccount(account) : null });
+  } catch (error) {
+    sendDatabaseError(response, error, "Account session lookup");
+  }
+}
+
+async function handleAccountLogout(request, response) {
+  const token = readSessionToken(request);
+  if (!token) {
+    setSessionCookie(response, "", 0);
+    sendJson(response, 200, { message: "Logged out." });
+    return;
+  }
+
+  try {
+    const database = await getDatabase();
+    await database.collection("sessions").deleteOne({ tokenHash: hashSessionToken(token) });
+    setSessionCookie(response, "", 0);
+    sendJson(response, 200, { message: "Logged out." });
+  } catch (error) {
+    sendDatabaseError(response, error, "Account logout");
+  }
+}
+
+async function handleInquirySubmission(request, response) {
+  if (!allowRequest(request, "inquiry")) {
+    sendJson(response, 429, { error: "Too many inquiry requests. Please wait a minute and try again." });
+    return;
+  }
+
+  try {
+    const payload = await readJsonBody(request);
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new HttpError(400, "Enter the inquiry details and try again.");
+    }
+    const destination = typeof payload.destination === "string" ? payload.destination.trim() : "";
+    if (!destination || destination.length > 160) {
+      throw new HttpError(400, "Enter a destination name up to 160 characters.");
+    }
+
+    const database = await getDatabase();
+    const account = await getSessionAccount(database, request);
+    let name;
+    let phone;
+    let email;
+    let accountId = null;
+
+    if (account) {
+      ({ name, phone, email } = account);
+      accountId = account._id;
+    } else {
+      name = typeof payload.name === "string" ? payload.name.trim() : "";
+      const phoneInput = typeof payload.phone === "string" ? payload.phone.trim() : "";
+      phone = phoneInput;
+      email = typeof payload.email === "string" ? normalizeEmail(payload.email) : "";
+      if (name.length < 2 || name.length > 100) {
+        throw new HttpError(400, "Enter a name between 2 and 100 characters.");
+      }
+      if (normalizePhone(phoneInput).length < 7 || normalizePhone(phoneInput).length > 15) {
+        throw new HttpError(400, "Enter a phone number with 7 to 15 digits.");
+      }
+      if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+        throw new HttpError(400, "Enter a valid email address or leave it blank.");
+      }
+    }
+
+    await database.collection("inquiries").insertOne({
+      destination,
+      name,
+      phone,
+      email,
+      accountId,
+      createdAt: new Date(),
+    });
+    sendJson(response, 201, { message: "Your inquiry was saved. We will contact you soon." });
+  } catch (error) {
+    sendDatabaseError(response, error, "Destination inquiry");
+  }
+}
+
 async function serveStaticFile(request, response, pathname) {
   if (!["GET", "HEAD"].includes(request.method)) {
     response.writeHead(405, { Allow: "GET, HEAD" });
@@ -468,14 +786,24 @@ async function serveStaticFile(request, response, pathname) {
   }
 }
 
+const apiRoutes = new Map([
+  ["/api/assistant", { method: "POST", handler: handleAssistantRequest }],
+  ["/api/accounts/register", { method: "POST", handler: handleAccountRegistration }],
+  ["/api/accounts/login", { method: "POST", handler: handleAccountLogin }],
+  ["/api/accounts/session", { method: "GET", handler: handleCurrentAccount }],
+  ["/api/accounts/logout", { method: "POST", handler: handleAccountLogout }],
+  ["/api/inquiries", { method: "POST", handler: handleInquirySubmission }],
+]);
+
 const server = createServer(async (request, response) => {
   const requestUrl = new URL(request.url, "http://localhost");
-  if (requestUrl.pathname === "/api/assistant") {
-    if (request.method !== "POST") {
-      sendJson(response, 405, { error: "Use POST to send a message." });
+  const apiRoute = apiRoutes.get(requestUrl.pathname);
+  if (apiRoute) {
+    if (request.method !== apiRoute.method) {
+      sendJson(response, 405, { error: `Use ${apiRoute.method} for this endpoint.` });
       return;
     }
-    await handleAssistantRequest(request, response);
+    await apiRoute.handler(request, response);
     return;
   }
   await serveStaticFile(request, response, requestUrl.pathname);
@@ -488,5 +816,8 @@ server.listen(port, host, () => {
   }
   if (!process.env.TAVILY_API_KEY) {
     console.warn("TAVILY_API_KEY is not set. Destination search will be unavailable.");
+  }
+  if (!process.env.MONGODB_URI) {
+    console.warn("MONGODB_URI is not set. Account and inquiry database features will be unavailable.");
   }
 });

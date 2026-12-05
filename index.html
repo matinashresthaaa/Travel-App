@@ -10,7 +10,7 @@
     />
     <title>Genuine Travel and Tours</title>
     <link rel="stylesheet" href="site.css?v=30" />
-    <script src="site.js?v=19" defer></script>
+    <script src="site.js?v=20" defer></script>
   </head>
   <body>
     <header class="topbar">
@@ -95,7 +95,7 @@
             </label>
             <section id="flight-inquiry" class="flight-inquiry" aria-labelledby="flight-inquiry-heading" hidden>
               <h3 id="flight-inquiry-heading">Passenger inquiry</h3>
-              <p class="flight-inquiry-description">Every passenger needs a name. Phone number and email are required for Passenger 1 and optional for everyone else.</p>
+              <p class="flight-inquiry-description">Every passenger needs a name. Passenger 1's phone number is required; phone numbers for other passengers and all email addresses are optional.</p>
               <div id="flight-inquiry-passengers" class="flight-inquiry-passengers"></div>
               <button class="hero-button hero-button--primary" type="submit">Complete Inquiry</button>
               <p id="flight-inquiry-status" class="flight-search-status" role="status" aria-live="polite" hidden></p>
@@ -445,6 +445,29 @@
         </div>
       </section>
     </main>
+    <dialog id="destination-inquiry-dialog" class="destination-inquiry-dialog" aria-labelledby="destination-inquiry-title">
+      <form id="destination-inquiry-form" class="destination-inquiry-form">
+        <header class="destination-inquiry-header">
+          <div>
+            <p class="destination-inquiry-eyebrow">Destination inquiry</p>
+            <h2 id="destination-inquiry-title">Ask about <span id="destination-inquiry-destination"></span></h2>
+          </div>
+          <button id="destination-inquiry-close" class="destination-inquiry-close" type="button" aria-label="Close inquiry form">×</button>
+        </header>
+        <p class="destination-inquiry-description">Enter your name and phone number. Email is optional. Your inquiry will be saved so our team can follow up.</p>
+        <label for="destination-inquiry-name">Full name (required)</label>
+        <input id="destination-inquiry-name" name="name" type="text" autocomplete="name" maxlength="100" required />
+        <label for="destination-inquiry-phone">Phone number (required)</label>
+        <input id="destination-inquiry-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" required />
+        <label for="destination-inquiry-email">Email (optional)</label>
+        <input id="destination-inquiry-email" name="email" type="email" autocomplete="email" maxlength="254" />
+        <p id="destination-inquiry-status" class="flight-search-status" role="status" aria-live="polite" hidden></p>
+        <div class="destination-inquiry-actions">
+          <button id="destination-inquiry-cancel" class="destination-inquiry-cancel" type="button">Cancel</button>
+          <button class="destination-inquiry-submit" type="submit">Save inquiry</button>
+        </div>
+      </form>
+    </dialog>
     <aside class="travel-assistant" aria-label="Travel assistant">
       <section id="travel-assistant-panel" class="travel-assistant-panel" role="dialog" aria-labelledby="travel-assistant-heading" hidden>
         <header class="travel-assistant-header">
