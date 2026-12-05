@@ -507,6 +507,20 @@ function setupDestinationFeatures() {
     return matchCount;
   }
 
+  searchInput.addEventListener("input", () => {
+    if (searchInput.value.trim()) return;
+
+    destinationSearchController?.abort();
+    destinationSearchController = undefined;
+    searchDestinations("");
+    aiDestinationResult.hidden = true;
+    aiDestinationResultsGrid.replaceChildren();
+    favoriteSection.hidden = true;
+    favoriteToggle.setAttribute("aria-expanded", "false");
+    favoriteLabel.textContent = "View favorite destinations";
+    featureStatus.textContent = "";
+  });
+
   searchForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const query = searchInput.value.trim();
