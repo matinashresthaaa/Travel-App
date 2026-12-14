@@ -1,6 +1,6 @@
 # Genuine Travel and Tours
 
-A travel-agency landing page with domestic and international destinations, browser-saved favorites, Tavily destination search, and an optional OpenRouter travel chatbot. Account details and destination inquiries are saved in MongoDB.
+A travel-agency landing page with domestic and international destinations, browser-saved favorites, Tavily destination search, and a Gemini travel chatbot. Account details and destination inquiries are saved in MongoDB.
 
 ## Files
 
@@ -15,7 +15,10 @@ A travel-agency landing page with domestic and international destinations, brows
 2. In MongoDB Atlas, create a cluster, add a database user, and allow your current IP in **Network Access**.
 3. In Atlas, choose **Connect > Drivers > Node.js** and copy the connection string.
 4. In this folder, copy `.env.example` to `.env`. Put the Atlas connection string in `MONGODB_URI` and keep `MONGODB_DATABASE=genuine_travel`. Replace the URI's username, password, and cluster host with your own values. URL-encode special characters in the username or password.
-5. Add API keys to `.env` only for features you use: `TAVILY_API_KEY` enables destination search, and `OPENROUTER_API_KEY` enables the optional chatbot.
+5. Add API keys to `.env` only for features you use:
+   - `TAVILY_API_KEY=your-tavily-key` enables worldwide destination search.
+   - `GEMINI_API_KEY=your-gemini-key` enables the **Ask AI** chatbot.
+   - `GEMINI_MODEL` is optional; it defaults to `gemini-3.5-flash-lite` for faster, lower-cost replies.
 6. Run:
 
    ```sh
@@ -24,6 +27,8 @@ A travel-agency landing page with domestic and international destinations, brows
    ```
 
 7. Open `http://127.0.0.1:4173/`.
+
+If the server is already running when you add or change an API key, stop it with `Ctrl+C` and run `npm start` again. Keep `.env` private; never paste API keys into chat or add them to browser code.
 
 The server creates the `accounts`, `sessions`, and `inquiries` collections and their indexes when the database is first used. Passwords are stored as salted hashes; login sessions use an HttpOnly cookie. Registration and login require MongoDB to be configured. If MongoDB is unavailable, the site reports a configuration/connection error rather than saving account data in the browser.
 

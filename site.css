@@ -777,7 +777,7 @@ a { color: inherit; text-decoration: none; }
 
 .travel-assistant {
   position: fixed;
-  z-index: 20;
+  z-index: 40;
   right: 24px;
   bottom: 24px;
   display: flex;
@@ -822,7 +822,7 @@ a { color: inherit; text-decoration: none; }
 
 .travel-assistant-panel {
   width: min(390px, calc(100vw - 32px));
-  max-height: min(620px, calc(100dvh - 112px));
+  max-height: min(620px, calc(100dvh - 200px));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1433,7 +1433,7 @@ a { color: inherit; text-decoration: none; }
   .favorite-view-button { align-self: flex-start; }
   .ai-destination-result { max-width: 100%; }
   .travel-assistant { right: 14px; bottom: 14px; }
-  .travel-assistant-panel { max-height: min(620px, calc(100dvh - 92px)); }
+  .travel-assistant-panel { max-height: min(620px, calc(100dvh - 168px)); }
   .travel-assistant-toggle { min-height: 48px; }
   .favorite-destinations { margin-bottom: 42px; padding: 16px; }
   .destination-group + .destination-group { margin-top: 48px; }
